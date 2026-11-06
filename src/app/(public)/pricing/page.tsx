@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import EstimateBar from '@/components/estimate-bar'
 
 export default async function PublicPricingPage() {
   const supabase = await createClient()
@@ -49,6 +50,8 @@ export default async function PublicPricingPage() {
           </div>
         ))}
       </div>
+      
+      <EstimateBar categories={categories || []} />
     </div>
   )
 }

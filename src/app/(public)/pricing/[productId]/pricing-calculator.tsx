@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react'
 import PrintQuoteButton from './print-quote-button'
 import AddonInfoIcon from '@/components/addon-info-icon'
+import { addToEstimate } from '@/lib/estimate-store'
 
 type AddonOption = { id: string; label: string; price: number; is_default: boolean }
 type Addon = {
@@ -43,7 +44,7 @@ function groupAddons(addons: Addon[]) {
   return order.map((key) => ({ name: key === '__ungrouped__' ? null : key, addons: groups[key] }))
 }
 
-export default function PricingCalculator({ product }: { product: Product }) {
+export default function PricingCalculator({ product, categoryName }: { product: Product; categoryName: string }) {
   const [dropdownSelections, setDropdownSelections] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {}
     for (const addon of product.pricing_addons) {
@@ -273,6 +274,23 @@ export default function PricingCalculator({ product }: { product: Product }) {
             <p className="mt-1 text-xs text-gray-400">+ hourly items billed as worked, not included above</p>
           )}
         </div>
+
+        <button
+          onClick={() =>
+            addToEstimate({
+              productId: product.id,
+              productName: product.name,
+              categoryName,
+              lineItems,
+              hourlyItems,
+              onceOffTotal,
+              monthlyTotal,
+            })
+          }
+          className="mt-3 w-full rounded bg-green-600 py-2 text-sm font-medium text-white hover:bg-green-700"
+        >
+          Add to Estimate
+        </button>
 
         <PrintQuoteButton
           productId={product.id}

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { getEstimate, estimateTotals, EstimateProduct } from '@/lib/estimate-store'
+import { getEstimate, removeFromEstimate, estimateTotals, EstimateProduct } from '@/lib/estimate-store'
 
 type Category = { id: string; name: string; pricing_products: { id: string; name: string }[] }
 
@@ -10,6 +10,7 @@ export default function EstimateBar({ categories }: { categories: Category[] }) 
   const router = useRouter()
   const [items, setItems] = useState<EstimateProduct[]>([])
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
     setItems(getEstimate())
@@ -30,30 +31,63 @@ export default function EstimateBar({ categories }: { categories: Category[] }) 
 
   return (
     <>
-      <div className="fixed bottom-0 left-0 right-0 z-40 border-t bg-white p-3 shadow-lg">
-        <div className="mx-auto flex max-w-2xl items-center justify-between">
-          <div>
-            <p className="text-sm font-medium">
-              Your Estimate ({items.length} product{items.length === 1 ? '' : 's'})
-            </p>
-            <p className="text-xs text-gray-500">
-              R{onceOffTotal.toFixed(2)} once-off
-              {monthlyTotal > 0 ? ` + R${monthlyTotal.toFixed(2)}/mo` : ''}
-            </p>
+      <div className="fixed bottom-0 left-0 right-0 z-40 border-t bg-white shadow-lg">
+        {expanded && (
+          <div className="mx-auto max-h-64 max-w-2xl overflow-y-auto border-b p-3">
+            <div className="space-y-2">
+              {items.map((p) => (
+                <div key={p.productId} className="flex items-center justify-between rounded border p-2 text-sm">
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-gray-400">{p.categoryName}</p>
+                    <p className="font-medium">{p.productName}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <p>R{p.onceOffTotal.toFixed(2)}</p>
+                      {p.monthlyTotal > 0 && <p className="text-xs text-gray-500">R{p.monthlyTotal.toFixed(2)}/mo</p>}
+                    </div>
+                    <button onClick={() => removeFromEstimate(p.productId)} className="text-xs text-red-600 hover:underline">
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setDrawerOpen(true)}
-              className="rounded border border-blue-600 px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50"
-            >
-              + Add Another Product
-            </button>
-            <button
-              onClick={() => router.push('/pricing/estimate')}
-              className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
-            >
-              View Estimate
-            </button>
+        )}
+
+        <div className="mx-auto max-w-2xl p-3">
+          <button
+            onClick={() => setExpanded((v) => !v)}
+            className="mb-2 text-xs text-blue-600 hover:underline"
+          >
+            {expanded ? '– Hide estimate details' : '+ Expand to see estimates'}
+          </button>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium">
+                Your Estimate ({items.length} product{items.length === 1 ? '' : 's'})
+              </p>
+              <p className="text-xs text-gray-500">
+                R{onceOffTotal.toFixed(2)} once-off
+                {monthlyTotal > 0 ? ` + R${monthlyTotal.toFixed(2)}/mo` : ''}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setDrawerOpen(true)}
+                className="rounded border border-blue-600 px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50"
+              >
+                + Add Another Product
+              </button>
+              <button
+                onClick={() => router.push('/pricing/estimate/detail')}
+                className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
+              >
+                Open Detailed View
+              </button>
+            </div>
           </div>
         </div>
       </div>

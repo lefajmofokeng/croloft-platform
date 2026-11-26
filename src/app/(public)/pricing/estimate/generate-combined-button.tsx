@@ -5,15 +5,18 @@ import { useRouter } from 'next/navigation'
 import { EstimateProduct, clearEstimate } from '@/lib/estimate-store'
 import { saveCombinedQuote } from './combined-actions'
 import { getCurrentClientProfile, loginForQuote } from '../actions'
+import { openCombinedQuotePdf } from '@/lib/combined-quote-pdf'
 
 export default function GenerateCombinedButton({
   items,
   onceOffTotal,
   monthlyTotal,
+  compact,
 }: {
   items: EstimateProduct[]
   onceOffTotal: number
   monthlyTotal: number
+  compact?: boolean
 }) {
   const router = useRouter()
   const [showForm, setShowForm] = useState(false)
@@ -58,6 +61,15 @@ export default function GenerateCombinedButton({
       return
     }
 
+    openCombinedQuotePdf({
+      quoteRef: result.quoteRef,
+      clientName,
+      clientEmail,
+      items,
+      onceOffTotal,
+      monthlyTotal,
+    })
+
     clearEstimate()
     router.push(`/pricing/estimate/confirmed?ref=${result.quoteRef}`)
   }
@@ -97,9 +109,13 @@ export default function GenerateCombinedButton({
     <>
       <button
         onClick={() => setShowForm(true)}
-        className="w-full rounded bg-blue-600 py-2 text-sm font-medium text-white hover:bg-blue-700"
+        className={
+          compact
+            ? 'rounded bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700'
+            : 'w-full rounded bg-blue-600 py-2 text-sm font-medium text-white hover:bg-blue-700'
+        }
       >
-        Generate Combined Quote
+        Generate Quote
       </button>
 
       {showForm && (

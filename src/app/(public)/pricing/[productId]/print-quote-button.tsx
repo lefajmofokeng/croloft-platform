@@ -107,7 +107,7 @@ export default function PrintQuoteButton({
           <style>
             body { font-family: Arial, sans-serif; color: #1a1a1a; padding: 40px; max-width: 700px; margin: 0 auto; }
             .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #2563eb; padding-bottom: 20px; margin-bottom: 20px; }
-            .logo-placeholder { width: 160px; height: 50px; border: 1px dashed #ccc; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #999; }
+            .logo-placeholder { width: 50px; height: 50px; flex; align-items: center; justify-content: center; font-size: 12px; color: #999; }
             .company-details { margin-top: 8px; font-size: 12px; color: #777; line-height: 1.5; }
             .meta { text-align: right; font-size: 13px; color: #555; }
             h1 { font-size: 22px; margin: 0 0 4px; }
@@ -130,7 +130,7 @@ export default function PrintQuoteButton({
         <body>
           <div class="header">
             <div>
-              <div class="logo-placeholder">CROLOFT LOGO</div>
+              <div class="logo-placeholder"><img src="/images/icon.png" style="height: 45px;" /></div>
               <div class="company-details">
                 Croloft Technologies (Pty) Ltd<br/>
                 Reg No: 2026/000000/07 (placeholder)<br/>

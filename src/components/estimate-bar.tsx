@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { getEstimate, removeFromEstimate, estimateTotals, EstimateProduct } from '@/lib/estimate-store'
+import GenerateCombinedButton from '@/app/(public)/pricing/estimate/generate-combined-button'
 
 type Category = { id: string; name: string; pricing_products: { id: string; name: string }[] }
 
@@ -79,14 +80,15 @@ export default function EstimateBar({ categories }: { categories: Category[] }) 
                 onClick={() => setDrawerOpen(true)}
                 className="rounded border border-blue-600 px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50"
               >
-                + Add Another Product
+                + Add
               </button>
               <button
                 onClick={() => router.push('/pricing/estimate/detail')}
-                className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
+                className="rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
               >
-                Open Detailed View
+                Detailed View
               </button>
+              <GenerateCombinedButton items={items} onceOffTotal={onceOffTotal} monthlyTotal={monthlyTotal} compact />
             </div>
           </div>
         </div>

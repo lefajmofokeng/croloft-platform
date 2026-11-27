@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import PrintQuoteButton from './print-quote-button'
 import AddonInfoIcon from '@/components/addon-info-icon'
 import { addToEstimate } from '@/lib/estimate-store'
 
@@ -291,15 +290,6 @@ export default function PricingCalculator({ product, categoryName }: { product: 
         >
           Add to Estimate
         </button>
-
-        <PrintQuoteButton
-          productId={product.id}
-          productName={product.name}
-          lineItems={lineItems}
-          hourlyItems={hourlyItems}
-          onceOffTotal={onceOffTotal}
-          monthlyTotal={monthlyTotal}
-        />
       </div>
     </div>
   )

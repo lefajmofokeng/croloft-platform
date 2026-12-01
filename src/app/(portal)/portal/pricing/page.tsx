@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import EstimateBar from '@/components/estimate-bar'
 
 export default async function PortalPricingPage() {
   const supabase = await createClient()
@@ -38,6 +39,7 @@ export default async function PortalPricingPage() {
           </div>
         ))}
       </div>
+      <EstimateBar categories={categories || []} basePath="/portal/pricing" portalMode />
     </div>
   )
 }

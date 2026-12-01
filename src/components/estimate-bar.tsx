@@ -7,7 +7,7 @@ import GenerateCombinedButton from '@/app/(public)/pricing/estimate/generate-com
 
 type Category = { id: string; name: string; pricing_products: { id: string; name: string }[] }
 
-export default function EstimateBar({ categories }: { categories: Category[] }) {
+export default function EstimateBar({ categories, basePath = '/pricing', portalMode = false }: { categories: Category[]; basePath?: string; portalMode?: boolean }) {
   const router = useRouter()
   const [items, setItems] = useState<EstimateProduct[]>([])
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -88,7 +88,7 @@ export default function EstimateBar({ categories }: { categories: Category[] }) 
               >
                 Detailed View
               </button>
-              <GenerateCombinedButton items={items} onceOffTotal={onceOffTotal} monthlyTotal={monthlyTotal} compact />
+                <GenerateCombinedButton items={items} onceOffTotal={onceOffTotal} monthlyTotal={monthlyTotal} compact portalMode={portalMode} />
             </div>
           </div>
         </div>
@@ -119,7 +119,7 @@ export default function EstimateBar({ categories }: { categories: Category[] }) 
                       return (
                         <button
                           key={product.id}
-                          onClick={() => router.push(`/pricing/${product.id}`)}
+                          onClick={() => router.push(`${basePath}/${product.id}`)}
                           className="flex w-full items-center justify-between rounded border p-2 text-left text-sm hover:border-blue-400"
                         >
                           <span>{product.name}</span>

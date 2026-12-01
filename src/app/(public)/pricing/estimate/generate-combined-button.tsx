@@ -12,11 +12,13 @@ export default function GenerateCombinedButton({
   onceOffTotal,
   monthlyTotal,
   compact,
+  portalMode,
 }: {
   items: EstimateProduct[]
   onceOffTotal: number
   monthlyTotal: number
   compact?: boolean
+  portalMode?: boolean
 }) {
   const router = useRouter()
   const [showForm, setShowForm] = useState(false)
@@ -29,18 +31,28 @@ export default function GenerateCombinedButton({
   const [loginPassword, setLoginPassword] = useState('')
 
   const [loggedInProfile, setLoggedInProfile] = useState<{ userId: string; fullName: string | null; email: string | null } | null>(null)
+  const [checkingProfile, setCheckingProfile] = useState(true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [savedRef, setSavedRef] = useState<string | null>(null)
 
   useEffect(() => {
-    if (showForm) {
+    if (showForm && !portalMode) {
+      setCheckingProfile(true)
       getCurrentClientProfile().then((profile) => {
         if (profile) setLoggedInProfile(profile)
+        setCheckingProfile(false)
       })
     }
-  }, [showForm])
+  }, [showForm, portalMode])
 
-  async function finish(clientName: string, clientEmail: string, clientPhone: string, userId?: string | null) {
+  async function finish(
+    clientName: string,
+    clientEmail: string,
+    clientPhone: string,
+    userId: string | null | undefined,
+    skipPrintAndRedirect: boolean
+  ) {
     setLoading(true)
     setError(null)
 
@@ -61,6 +73,14 @@ export default function GenerateCombinedButton({
       return
     }
 
+    clearEstimate()
+
+    if (skipPrintAndRedirect) {
+      // Already a known client — confirm inline, no print pop-up, no leaving the page
+      setSavedRef(result.quoteRef)
+      return
+    }
+
     openCombinedQuotePdf({
       quoteRef: result.quoteRef,
       clientName,
@@ -70,13 +90,44 @@ export default function GenerateCombinedButton({
       monthlyTotal,
     })
 
-    clearEstimate()
     router.push(`/pricing/estimate/confirmed?ref=${result.quoteRef}`)
+  }
+
+  async function handlePortalGenerate() {
+    setLoading(true)
+    setError(null)
+
+    const profile = await getCurrentClientProfile()
+    if (!profile) {
+      setLoading(false)
+      setError('Not logged in')
+      return
+    }
+
+    const result = await saveCombinedQuote({
+      clientName: profile.fullName || profile.email || 'Client',
+      clientEmail: profile.email || '',
+      clientPhone: '',
+      items,
+      onceOffTotal,
+      monthlyTotal,
+      userId: profile.userId,
+    })
+
+    setLoading(false)
+
+    if (result.error || !result.quoteRef) {
+      setError(result.error || 'Something went wrong')
+      return
+    }
+
+    setSavedRef(result.quoteRef)
+    setShowForm(true)
   }
 
   async function handleGuestSubmit(e: React.FormEvent) {
     e.preventDefault()
-    finish(name, email, phone)
+    finish(name, email, phone, null, false)
   }
 
   async function handleLoginSubmit(e: React.FormEvent) {
@@ -92,7 +143,7 @@ export default function GenerateCombinedButton({
       return
     }
 
-    finish(result.fullName || loginEmail, result.email || loginEmail, '', result.userId)
+    finish(result.fullName || loginEmail, result.email || loginEmail, '', result.userId, true)
   }
 
   async function handleGenerateAsLoggedIn() {
@@ -101,14 +152,15 @@ export default function GenerateCombinedButton({
       loggedInProfile.fullName || loggedInProfile.email || 'Client',
       loggedInProfile.email || '',
       '',
-      loggedInProfile.userId
+      loggedInProfile.userId,
+      true
     )
   }
 
   return (
     <>
       <button
-        onClick={() => setShowForm(true)}
+        onClick={portalMode ? handlePortalGenerate : () => setShowForm(true)}
         className={
           compact
             ? 'rounded bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700'
@@ -118,10 +170,40 @@ export default function GenerateCombinedButton({
         Generate Quote
       </button>
 
-      {showForm && (
+      {showForm && savedRef ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-sm rounded bg-white p-6">
-            {loggedInProfile ? (
+            <h2 className="mb-1 text-lg font-semibold">Quote Saved</h2>
+            <p className="mb-4 text-sm text-gray-500">
+              Saved as <strong>{savedRef}</strong>. Check your Quotes to view or print it.
+            </p>
+            <button
+              onClick={() => { setShowForm(false); setSavedRef(null); clearEstimate() }}
+              className="w-full rounded bg-blue-600 py-2 text-sm text-white"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      ) : showForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded bg-white p-6">
+            {savedRef ? (
+              <>
+                <h2 className="mb-1 text-lg font-semibold">Quote Saved</h2>
+                <p className="mb-4 text-sm text-gray-500">
+                  Saved as <strong>{savedRef}</strong>. Check your Quotes to view or print it.
+                </p>
+                <button
+                  onClick={() => { setShowForm(false); setSavedRef(null) }}
+                  className="w-full rounded bg-blue-600 py-2 text-sm text-white"
+                >
+                  Done
+                </button>
+              </>
+            ) : checkingProfile ? (
+              <p className="py-6 text-center text-sm text-gray-400">Checking your account...</p>
+            ) : loggedInProfile ? (
               <>
                 <h2 className="mb-1 text-lg font-semibold">Generate Quote</h2>
                 <p className="mb-4 text-sm text-gray-500">

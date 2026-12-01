@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { generatePortalQuote } from '../actions'
 import AddonInfoIcon from '@/components/addon-info-icon'
+import { addToEstimate } from '@/lib/estimate-store'
 
 type AddonOption = { id: string; label: string; price: number; is_default: boolean }
 type Addon = {
@@ -38,7 +38,7 @@ function groupAddons(addons: Addon[]) {
   return order.map((key) => ({ name: key === '__ungrouped__' ? null : key, addons: groups[key] }))
 }
 
-export default function PortalPricingCalculator({ product }: { product: Product }) {
+export default function PortalPricingCalculator({ product, categoryName }: { product: Product; categoryName: string }) {
   const [dropdownSelections, setDropdownSelections] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {}
     for (const addon of product.pricing_addons) {
@@ -58,8 +58,6 @@ export default function PortalPricingCalculator({ product }: { product: Product 
     return initial
   })
 
-  const [generating, setGenerating] = useState(false)
-  const [quoteRef, setQuoteRef] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const { onceOffTotal, monthlyTotal, hourlyItems, lineItems } = useMemo(() => {
@@ -107,41 +105,6 @@ export default function PortalPricingCalculator({ product }: { product: Product 
   }, [product, dropdownSelections, numericQuantities])
 
   const groupedAddons = groupAddons(product.pricing_addons)
-
-  async function handleGenerate() {
-    setGenerating(true)
-    setError(null)
-
-    const result = await generatePortalQuote({
-      productId: product.id,
-      productName: product.name,
-      lineItems,
-      hourlyItems,
-      onceOffTotal,
-      monthlyTotal,
-    })
-
-    setGenerating(false)
-
-    if (result.error || !result.quoteRef) {
-      setError(result.error || 'Something went wrong')
-      return
-    }
-
-    setQuoteRef(result.quoteRef)
-  }
-
-  if (quoteRef) {
-    return (
-      <div className="mx-auto max-w-2xl p-8 text-center">
-        <h1 className="mb-2 text-2xl font-bold">Quote Generated</h1>
-        <p className="mb-6 text-gray-500">Reference: {quoteRef}</p>
-        <a href="/portal/quotes" className="rounded bg-blue-600 px-4 py-2 text-white">
-          View in Your Quotes
-        </a>
-      </div>
-    )
-  }
 
   return (
     <div className="mx-auto max-w-2xl p-8">
@@ -304,14 +267,21 @@ export default function PortalPricingCalculator({ product }: { product: Product 
           )}
         </div>
 
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-
         <button
-          onClick={handleGenerate}
-          disabled={generating}
-          className="mt-3 w-full rounded bg-blue-600 py-2 text-sm font-medium text-white disabled:opacity-50"
+          onClick={() =>
+            addToEstimate({
+              productId: product.id,
+              productName: product.name,
+              categoryName,
+              lineItems,
+              hourlyItems,
+              onceOffTotal,
+              monthlyTotal,
+            })
+          }
+          className="mt-3 w-full rounded bg-green-600 py-2 text-sm font-medium text-white hover:bg-green-700"
         >
-          {generating ? 'Generating...' : 'Generate Quote'}
+          Add to Estimate
         </button>
       </div>
     </div>

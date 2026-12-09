@@ -54,6 +54,7 @@ export function openCombinedQuotePdf(args: {
         <td style="${bandCell}" colspan="2">${categoryName}</td>
         <td style="${bandCell}text-align:right;">${money(catOnceOff)}</td>
         <td style="${bandCell}text-align:right;">${catMonthly > 0 ? money(catMonthly) : '—'}</td>
+        <td style="${bandCell}text-align:right;">${items.some((p) => p.hourlyItems.length > 0) ? 'as worked' : '—'}</td>
       </tr>`
 
     for (const product of products) {
@@ -62,6 +63,7 @@ export function openCombinedQuotePdf(args: {
           <td style="${subBandCell}" colspan="2">${product.productName}</td>
           <td style="${subBandCell}text-align:right;">${money(product.onceOffTotal)}</td>
           <td style="${subBandCell}text-align:right;">${product.monthlyTotal > 0 ? money(product.monthlyTotal) : '—'}</td>
+          <td style="${subBandCell}text-align:right;">${product.hourlyItems.length > 0 ? 'as worked' : '—'}</td>
         </tr>`
 
       for (const item of product.lineItems) {
@@ -71,6 +73,7 @@ export function openCombinedQuotePdf(args: {
             <td style="${descCell}">${descriptionOf(item)}</td>
             <td style="${cell}">${!item.recurring ? money(item.price) : '—'}</td>
             <td style="${cell}">${item.recurring ? money(item.price) : '—'}</td>
+            <td style="${cell}">—</td>
           </tr>`
       }
 
@@ -79,6 +82,7 @@ export function openCombinedQuotePdf(args: {
           <tr>
             <td style="${labelCell}">${serviceOf(item)}</td>
             <td style="${descCell}">${item.unit}</td>
+            <td style="${cell}">—</td>
             <td style="${cell}">—</td>
             <td style="${cell}">${money(item.rate)}/hr</td>
           </tr>`
@@ -114,12 +118,13 @@ export function openCombinedQuotePdf(args: {
         <div class="party"><h3>From</h3><div>Croloft Technologies (Pty) Ltd</div><div>accounts@croloft.com</div></div>
       </div>
       <table>
-        <thead><tr><th style="text-align:left;">Service</th><th style="text-align:left;">Description</th><th>Once-off</th><th>Monthly</th></tr></thead>
+        <thead><tr><th style="text-align:left;">Service</th><th style="text-align:left;">Description</th><th>Once-off</th><th>Monthly</th><th>Hourly</th></tr></thead>
         <tbody>${rowsHtml}</tbody>
         <tfoot><tr style="font-weight:bold;border-top:2px solid #333;">
           <td style="padding:10px 6px;" colspan="2">Total Estimated Cost</td>
           <td style="padding:10px 6px;text-align:right;color:#2563eb;">${money(onceOffTotal)}</td>
           <td style="padding:10px 6px;text-align:right;color:#2563eb;">${monthlyTotal > 0 ? money(monthlyTotal) : '—'}</td>
+          <td style="padding:10px 6px;text-align:right;">${items.some((p) => p.hourlyItems.length > 0) ? 'as worked' : '—'}</td>
         </tr></tfoot>
       </table>
       <p style="font-size:11px;color:#999;margin-top:6px;">Monthly amounts shown are the first month. Hourly items are billed as worked and not included in the totals.</p>

@@ -143,7 +143,7 @@ export default function GenerateCombinedButton({
       return
     }
 
-    finish(result.fullName || loginEmail, result.email || loginEmail, '', result.userId, true)
+    finish(result.fullName || loginEmail, result.email || loginEmail, '', result.userId, false)
   }
 
   async function handleGenerateAsLoggedIn() {
@@ -153,7 +153,7 @@ export default function GenerateCombinedButton({
       loggedInProfile.email || '',
       '',
       loggedInProfile.userId,
-      true
+      false
     )
   }
 

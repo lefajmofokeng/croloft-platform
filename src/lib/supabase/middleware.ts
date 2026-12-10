@@ -32,7 +32,7 @@ export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname
 
   // Not logged in, trying to hit a protected route
-  if (!user && (path.startsWith('/admin') || path.startsWith('/portal'))) {
+  if (!user && (path.startsWith('/admin') || path.startsWith('/console'))) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)
@@ -48,13 +48,13 @@ export async function updateSession(request: NextRequest) {
 
     if (profile?.role !== 'admin') {
       const url = request.nextUrl.clone()
-      url.pathname = '/portal'
+      url.pathname = '/console'
       return NextResponse.redirect(url)
     }
   }
 
     // Logged in as a client with an incomplete profile — force them to finish setup
-  if (user && path.startsWith('/portal')) {
+  if (user && path.startsWith('/console')) {
     const { data: profile } = await supabase
       .from('profiles')
       .select('province')
@@ -68,7 +68,7 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  // complete-profile itself needs a logged-in user, even though it's outside /portal
+  // complete-profile itself needs a logged-in user, even though it's outside /console
   if (!user && path === '/complete-profile') {
     const url = request.nextUrl.clone()
     url.pathname = '/login'

@@ -57,7 +57,7 @@ export default function SignupPage() {
       return
     }
 
-    router.push('/portal')
+    router.push('/console')
     router.refresh()
   }
 

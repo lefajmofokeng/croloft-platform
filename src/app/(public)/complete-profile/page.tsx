@@ -53,7 +53,7 @@ export default function CompleteProfilePage() {
       return
     }
 
-    router.push('/portal')
+    router.push('/console')
     router.refresh()
   }
 

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
 import { EstimateProduct, clearEstimate } from '@/lib/estimate-store'
 import { saveCombinedQuote } from './combined-actions'
 import { getCurrentClientProfile, loginForQuote } from '../actions'
@@ -20,7 +19,6 @@ export default function GenerateCombinedButton({
   compact?: boolean
   portalMode?: boolean
 }) {
-  const router = useRouter()
   const [showForm, setShowForm] = useState(false)
   const [mode, setMode] = useState<'guest' | 'login'>('guest')
 
@@ -46,13 +44,7 @@ export default function GenerateCombinedButton({
     }
   }, [showForm, portalMode])
 
-  async function finish(
-    clientName: string,
-    clientEmail: string,
-    clientPhone: string,
-    userId: string | null | undefined,
-    skipPrintAndRedirect: boolean
-  ) {
+  async function finish(clientName: string, clientEmail: string, clientPhone: string, userId?: string | null) {
     setLoading(true)
     setError(null)
 
@@ -73,14 +65,6 @@ export default function GenerateCombinedButton({
       return
     }
 
-    clearEstimate()
-
-    if (skipPrintAndRedirect) {
-      // Already a known client — confirm inline, no print pop-up, no leaving the page
-      setSavedRef(result.quoteRef)
-      return
-    }
-
     openCombinedQuotePdf({
       quoteRef: result.quoteRef,
       clientName,
@@ -90,7 +74,7 @@ export default function GenerateCombinedButton({
       monthlyTotal,
     })
 
-    router.push(`/pricing/estimate/confirmed?ref=${result.quoteRef}`)
+    setSavedRef(result.quoteRef)
   }
 
   async function handlePortalGenerate() {
@@ -127,7 +111,7 @@ export default function GenerateCombinedButton({
 
   async function handleGuestSubmit(e: React.FormEvent) {
     e.preventDefault()
-    finish(name, email, phone, null, false)
+    finish(name, email, phone, null)
   }
 
   async function handleLoginSubmit(e: React.FormEvent) {
@@ -143,17 +127,16 @@ export default function GenerateCombinedButton({
       return
     }
 
-    finish(result.fullName || loginEmail, result.email || loginEmail, '', result.userId, false)
+    finish(result.fullName || loginEmail, result.email || loginEmail, '', result.userId)
   }
 
   async function handleGenerateAsLoggedIn() {
     if (!loggedInProfile) return
-    finish(
+        finish(
       loggedInProfile.fullName || loggedInProfile.email || 'Client',
       loggedInProfile.email || '',
       '',
-      loggedInProfile.userId,
-      false
+      loggedInProfile.userId
     )
   }
 
@@ -175,7 +158,8 @@ export default function GenerateCombinedButton({
           <div className="w-full max-w-sm rounded bg-white p-6">
             <h2 className="mb-1 text-lg font-semibold">Quote Saved</h2>
             <p className="mb-4 text-sm text-gray-500">
-              Saved as <strong>{savedRef}</strong>. Check your Quotes to view or print it.
+              Saved as <strong>{savedRef}</strong>.{' '}
+              {portalMode ? 'Check your Quotes to view or print it.' : "We've opened a printable copy for you to save."}
             </p>
             <button
               onClick={() => { setShowForm(false); setSavedRef(null); clearEstimate() }}

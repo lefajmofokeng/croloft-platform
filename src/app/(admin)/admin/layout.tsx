@@ -11,7 +11,6 @@ const navItems = [
   { label: 'Clients', href: '/admin/clients' },
   { label: 'Credentials', href: '/admin/credentials' },
   { label: 'Assets', href: '/admin/assets' },
-  { label: 'Combined Quotes', href: '/admin/combined-quotes' },
 ]
 
 export default function AdminLayout({

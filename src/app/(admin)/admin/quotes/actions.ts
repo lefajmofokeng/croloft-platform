@@ -132,3 +132,20 @@ export async function adminCreateQuote(data: {
 
   return { quoteRef }
 }
+
+export async function deleteQuote(formData: FormData): Promise<void> {
+  const supabase = await createClient()
+
+  const id = formData.get('id') as string
+  const deletion_reason = formData.get('deletion_reason') as string
+
+  if (!id || !deletion_reason) return
+
+  await supabase
+    .from('quotes')
+    .update({ deleted_at: new Date().toISOString(), deletion_reason })
+    .eq('id', id)
+
+  revalidatePath('/admin/quotes')
+  redirect('/admin/quotes')
+}

@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import QuotePricingTable from '@/components/quote-pricing-table'
 import PrintExistingQuoteButton from '@/components/print-existing-quote-button'
+import DeleteQuoteButton from '@/components/delete-quote-button'
+import { deleteQuote } from '../actions'
 
 type LineItem = { label: string; price: number; recurring?: boolean }
 
@@ -36,6 +38,10 @@ export default async function QuoteDetailPage({
           </span>
         )}
       </p>
+
+      <div className="mb-6">
+        <DeleteQuoteButton action={deleteQuote} quoteId={quote.id} />
+      </div>
 
       <PrintExistingQuoteButton
         quoteRef={quote.quote_ref}

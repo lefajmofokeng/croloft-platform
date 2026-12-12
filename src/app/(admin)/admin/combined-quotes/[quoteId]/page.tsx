@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import PrintCombinedQuoteButton from '../print-combined-quote-button'
 import { openCombinedQuotePdf } from '@/lib/quote-pdf'
+import DeleteQuoteButton from '@/components/delete-quote-button'
+import { deleteCombinedQuote } from '../actions'
 
 type EstimateProduct = {
   productId: string
@@ -74,6 +76,10 @@ export default async function AdminCombinedQuoteDetailPage({
           monthlyTotal={quote.monthly_total}
         />
       </div>
+
+        <div className="mt-2">
+          <DeleteQuoteButton action={deleteCombinedQuote} quoteId={quote.id} />
+        </div>
 
       <div className="overflow-hidden rounded border">
         <table className="w-full text-sm">

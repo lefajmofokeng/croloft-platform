@@ -1,6 +1,6 @@
 'use client'
 
-import { openCombinedQuotePdf } from '@/lib/combined-quote-pdf'
+import { openCombinedQuotePdf } from '@/lib/quote-pdf'
 
 type EstimateProduct = {
   productId: string

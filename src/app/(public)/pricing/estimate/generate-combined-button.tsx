@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { EstimateProduct, clearEstimate } from '@/lib/estimate-store'
 import { saveCombinedQuote } from './combined-actions'
 import { getCurrentClientProfile, loginForQuote } from '../actions'
-import { openCombinedQuotePdf } from '@/lib/combined-quote-pdf'
+import { openCombinedQuotePdf } from '@/lib/quote-pdf'
 
 export default function GenerateCombinedButton({
   items,

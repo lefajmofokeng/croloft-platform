@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import PrintCombinedQuoteButton from '../print-combined-quote-button'
+import { openCombinedQuotePdf } from '@/lib/quote-pdf'
 
 type EstimateProduct = {
   productId: string

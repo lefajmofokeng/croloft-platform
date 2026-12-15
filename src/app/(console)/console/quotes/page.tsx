@@ -25,7 +25,7 @@ export default async function PortalQuotesPage() {
     .or(filter)
     .order('created_at', { ascending: false })
 
-  type Row = {
+    type Row = {
     id: string
     href: string
     ref: string
@@ -33,6 +33,7 @@ export default async function PortalQuotesPage() {
     date: string
     onceOff: number
     monthly: number
+    deleted: boolean
   }
 
   const rows: Row[] = [
@@ -44,6 +45,7 @@ export default async function PortalQuotesPage() {
       date: q.created_at,
       onceOff: q.once_off_total,
       monthly: q.monthly_total,
+      deleted: !!q.deleted_at,
     })),
     ...(combinedQuotes || []).map((q) => {
       const items = (q.items || []) as { productName: string }[]
@@ -55,6 +57,7 @@ export default async function PortalQuotesPage() {
         date: q.created_at,
         onceOff: q.once_off_total,
         monthly: q.monthly_total,
+        deleted: !!q.deleted_at,
       }
     }),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
@@ -66,20 +69,24 @@ export default async function PortalQuotesPage() {
       {rows.length > 0 ? (
         <div className="space-y-3">
           {rows.map((row) => (
-            <a
+        <a
               key={row.id}
               href={row.href}
-              className="block rounded border p-4 hover:border-blue-400 hover:shadow-sm"
+              className={`block rounded border p-4 hover:shadow-sm ${row.deleted ? 'opacity-60' : 'hover:border-blue-400'}`}
             >
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium">{row.title}</p>
                   <p className="text-xs text-gray-400">{row.ref}</p>
                 </div>
-                <div className="text-right">
-                  <p className="font-semibold">R{row.onceOff}</p>
-                  {row.monthly > 0 && <p className="text-xs text-gray-500">+ R{row.monthly}/mo</p>}
-                </div>
+                {row.deleted ? (
+                  <span className="rounded bg-gray-100 px-2 py-1 text-xs text-gray-500">Removed</span>
+                ) : (
+                  <div className="text-right">
+                    <p className="font-semibold">R{row.onceOff}</p>
+                    {row.monthly > 0 && <p className="text-xs text-gray-500">+ R{row.monthly}/mo</p>}
+                  </div>
+                )}
               </div>
               <p className="mt-1 text-xs text-gray-400">
                 {new Date(row.date).toLocaleDateString('en-ZA')}

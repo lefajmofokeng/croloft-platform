@@ -70,6 +70,15 @@ export default function SignupPage() {
         })
     }
 
+    async function handleGitHubLogin() {
+    await supabase.auth.signInWithOAuth({
+      provider: 'github',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      },
+    })
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center p-8">
       <form onSubmit={handleSignup} className="w-full max-w-md space-y-4">
@@ -213,6 +222,14 @@ export default function SignupPage() {
           className="w-full rounded border border-gray-300 p-2 text-sm font-medium hover:bg-gray-50"
         >
           Continue with Google
+        </button>
+
+        <button
+          type="button"
+          onClick={handleGitHubLogin}
+          className="mt-2 w-full rounded border border-gray-300 p-2 text-sm font-medium hover:bg-gray-50"
+        >
+          Continue with GitHub
         </button>
     </div>
   )

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { acceptQuote } from '../actions'
 import QuotePricingTable from '@/components/quote-pricing-table'
 import PrintExistingQuoteButton from '@/components/print-existing-quote-button'
+import { quoteDeletionReasonLabel } from '@/lib/quote-deletion-reason'
 
 type LineItem = { label: string; price: number; recurring?: boolean }
 
@@ -22,6 +23,26 @@ export default async function PortalQuoteDetailPage({
 
   if (!quote) {
     notFound()
+  }
+
+  if (quote.deleted_at) {
+    return (
+      <div className="p-8 max-w-md">
+        <a href="/console/quotes" className="mb-4 inline-block text-sm text-blue-600 hover:underline">
+          ← Back to quotes
+        </a>
+        <h1 className="mb-1 text-2xl font-bold">{quote.quote_ref}</h1>
+        <div className="mt-4 rounded border bg-gray-50 p-4 text-sm text-gray-600">
+          <p className="mb-2 font-medium text-gray-700">This quote was removed.</p>
+          <p>Created: {new Date(quote.created_at).toLocaleDateString('en-ZA')}</p>
+          <p>Removed: {new Date(quote.deleted_at).toLocaleDateString('en-ZA')}</p>
+          <p className="mt-2">Reason: {quoteDeletionReasonLabel(quote.deletion_reason)}</p>
+          <p className="mt-3 text-xs text-gray-400">
+            If you have questions about this, please contact Croloft directly.
+          </p>
+        </div>
+      </div>
+    )
   }
 
   const lineItems = quote.line_items as LineItem[]

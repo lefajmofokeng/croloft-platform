@@ -41,6 +41,15 @@ export default function LoginPage() {
     })
   }
 
+  async function handleGitHubLogin() {
+    await supabase.auth.signInWithOAuth({
+      provider: 'github',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      },
+    })
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center p-8">
       <form onSubmit={handleLogin} className="w-full max-w-sm space-y-4">
@@ -101,6 +110,14 @@ export default function LoginPage() {
         <p className="text-center text-sm">
           <a href="/forgot-password" className="text-blue-600 hover:underline">Forgot password?</a>
         </p>
+
+        <button
+          type="button"
+          onClick={handleGitHubLogin}
+          className="mt-2 w-full rounded border border-gray-300 p-2 text-sm font-medium hover:bg-gray-50"
+        >
+          Continue with GitHub
+        </button>
 
         <p className="mt-4 text-center text-sm text-gray-500">
           Don&apos;t have an account?{' '}

@@ -5,6 +5,7 @@ import ConfirmSubmitButton from '@/components/confirm-submit-button';
 import InvoiceLineItemsEditor from '../invoice-line-items-editor';
 import AdminPrintInvoiceButton from '../print-invoice-button'
 import { invoiceSourceLabel } from '@/lib/invoice-source'
+import RecordPaymentForm from '../record-payment-form'
 
 type LineItem = { label: string; price: number }
 
@@ -32,6 +33,15 @@ export default async function InvoiceDetailPage({
   if (!invoice) {
     notFound()
   }
+
+  const { data: payment } = await supabase
+    .from('payments')
+    .select('*')
+    .eq('invoice_id', invoiceId)
+    .is('archived_at', null)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
 
   const lineItems = invoice.line_items as LineItem[]
 
@@ -86,12 +96,32 @@ export default async function InvoiceDetailPage({
         {invoice.due_date && <span>Due: {invoice.due_date}</span>}
       </div>
 
+      {payment ? (
+        <div className="mb-4 rounded border bg-green-50 p-4 text-sm">
+          <p className="font-medium text-green-800">Payment recorded — {payment.reference_number}</p>
+          <p className="text-green-700">
+            R{payment.amount} on {payment.paid_at}
+            {payment.method ? ` via ${payment.method}` : ''}
+          </p>
+        </div>
+      ) : (
+        <div className="mb-4">
+          <RecordPaymentForm
+            invoiceId={invoice.id}
+            invoiceNumber={invoice.invoice_number}
+            invoiceTitle={invoice.title}
+            clientName={invoice.profiles?.full_name || invoice.profiles?.email || invoice.guest_name || ''}
+            clientEmail={invoice.profiles?.email || invoice.guest_email || ''}
+            defaultAmount={invoice.total}
+          />
+        </div>
+      )}
+
       <form action={updateInvoiceStatus} className="mb-4 flex items-center gap-3 rounded border p-4">
         <input type="hidden" name="id" value={invoice.id} />
         <label className="text-sm font-medium text-gray-700">Status:</label>
         <select name="status" defaultValue={invoice.status} className="rounded border border-gray-300 p-2 text-sm">
           <option value="unpaid">Unpaid</option>
-          <option value="paid">Paid</option>
           <option value="overdue">Overdue</option>
           <option value="cancelled">Cancelled</option>
         </select>

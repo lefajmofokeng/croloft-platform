@@ -129,3 +129,38 @@ export async function updateInvoiceDetails(data: {
   revalidatePath(`/admin/invoices/${data.invoiceId}`)
   return { success: true }
 }
+
+export async function recordPayment(data: {
+  invoiceId: string
+  amount: number
+  paidAt: string
+  method: string
+  notes: string
+}) {
+  const supabase = await createClient()
+
+  const referenceNumber = `RCT-${Date.now().toString().slice(-8)}`
+
+  const { error: paymentError } = await supabase.from('payments').insert({
+    invoice_id: data.invoiceId,
+    reference_number: referenceNumber,
+    amount: data.amount,
+    paid_at: data.paidAt,
+    method: data.method || null,
+    notes: data.notes?.trim() || null,
+  })
+
+  if (paymentError) return { error: paymentError.message }
+
+  const { error: invoiceError } = await supabase
+    .from('invoices')
+    .update({ status: 'paid' })
+    .eq('id', data.invoiceId)
+
+  if (invoiceError) return { error: invoiceError.message }
+
+  revalidatePath(`/admin/invoices/${data.invoiceId}`)
+  revalidatePath('/admin/invoices')
+
+  return { referenceNumber }
+}

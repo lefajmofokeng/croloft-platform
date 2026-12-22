@@ -27,9 +27,13 @@ export default function PrintCombinedQuoteButton({
   onceOffTotal: number
   monthlyTotal: number
 }) {
+  
   return (
     <button
-      onClick={() => openCombinedQuotePdf({ quoteRef, clientName, clientEmail, items, onceOffTotal, monthlyTotal })}
+      onClick={() => {
+        const printWindow = window.open('', '_blank', 'width=900,height=900')
+        openCombinedQuotePdf(printWindow, { quoteRef, clientName, clientEmail, items, onceOffTotal, monthlyTotal })
+      }}
       className="rounded border border-blue-600 px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50"
     >
       Print / Save as PDF

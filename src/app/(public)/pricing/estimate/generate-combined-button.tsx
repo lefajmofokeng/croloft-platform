@@ -48,6 +48,9 @@ export default function GenerateCombinedButton({
     setLoading(true)
     setError(null)
 
+    // Open now, while still a direct result of the click, before any waiting
+    const printWindow = window.open('', '_blank', 'width=900,height=900')
+
     const result = await saveCombinedQuote({
       clientName,
       clientEmail,
@@ -60,12 +63,13 @@ export default function GenerateCombinedButton({
 
     setLoading(false)
 
-    if (result.error || !result.quoteRef) {
+  if (result.error || !result.quoteRef) {
+      printWindow?.close()
       setError(result.error || 'Something went wrong. Please try again.')
       return
     }
 
-    openCombinedQuotePdf({
+    openCombinedQuotePdf(printWindow, {
       quoteRef: result.quoteRef,
       clientName,
       clientEmail,

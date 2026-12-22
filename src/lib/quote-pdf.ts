@@ -59,16 +59,20 @@ function partiesHtml(clientName: string, clientEmail: string) {
     </div>`
 }
 
-function openPrintWindow(title: string, bodyHtml: string) {
+function writeToWindow(printWindow: Window, title: string, bodyHtml: string) {
   const html = `
     <!DOCTYPE html><html><head><title>${title}</title><style>${sharedStyles}</style></head>
     <body>${bodyHtml}</body></html>`
 
+  printWindow.document.write(html)
+  printWindow.document.close()
+  printWindow.onload = () => printWindow.print()
+}
+
+function openPrintWindow(title: string, bodyHtml: string) {
   const printWindow = window.open('', '_blank', 'width=900,height=900')
   if (printWindow) {
-    printWindow.document.write(html)
-    printWindow.document.close()
-    printWindow.onload = () => printWindow.print()
+    writeToWindow(printWindow, title, bodyHtml)
   }
 }
 
@@ -137,14 +141,17 @@ export function openQuotePdf(args: {
 }
 
 // Combined, multi-product quote
-export function openCombinedQuotePdf(args: {
-  quoteRef: string
-  clientName: string
-  clientEmail: string
-  items: EstimateProduct[]
-  onceOffTotal: number
-  monthlyTotal: number
-}) {
+export function openCombinedQuotePdf(
+  printWindow: Window | null,
+  args: {
+    quoteRef: string
+    clientName: string
+    clientEmail: string
+    items: EstimateProduct[]
+    onceOffTotal: number
+    monthlyTotal: number
+  }
+) {
   const { quoteRef, clientName, clientEmail, items, onceOffTotal, monthlyTotal } = args
   const dateStr = new Date().toLocaleDateString('en-ZA', { year: 'numeric', month: 'long', day: 'numeric' })
 
@@ -226,5 +233,7 @@ export function openCombinedQuotePdf(args: {
     <div class="stamp">Electronically generated quote — no signature required<br/>Ref: ${quoteRef}</div>
     <div class="footer">Croloft Technologies — Thank you for considering us.</div>`
 
-  openPrintWindow(`Quote ${quoteRef}`, body)
+  if (printWindow) {
+    writeToWindow(printWindow, `Quote ${quoteRef}`, body)
+  }
 }

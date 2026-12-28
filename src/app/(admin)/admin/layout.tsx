@@ -18,6 +18,7 @@ const navItems = [
   { label: 'Events', href: '/admin/events' },
   { label: 'Case Studies', href: '/admin/case-studies' },
   { label: 'Glossary', href: '/admin/glossary' },
+  { label: 'Changelog', href: '/admin/changelog' },
   { label: 'Statements', href: '/admin/statements' },
 ]
 

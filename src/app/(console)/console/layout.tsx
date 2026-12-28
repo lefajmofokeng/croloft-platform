@@ -18,6 +18,7 @@ const navItems = [
   { label: 'Events', href: '/console/events' },
   { label: 'Case Studies', href: '/console/case-studies' },
   { label: 'Glossary', href: '/console/glossary' },
+  { label: 'Changelog', href: '/console/changelog' },
   { label: 'Equipment', href: '/console/assets' },
   { label: 'Support', href: '/console/support' },
 ]

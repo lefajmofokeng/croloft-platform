@@ -9,6 +9,7 @@ const navItems = [
   { label: 'Get a Quote', href: '/console/pricing' },
   { label: 'Quotes', href: '/console/quotes' },
   { label: 'Invoices', href: '/console/invoices' },
+  { label: 'Statement', href: '/console/statement' },
   { label: 'Credentials', href: '/console/credentials' },
   { label: 'Equipment', href: '/console/assets' },
   { label: 'Support', href: '/console/support' },

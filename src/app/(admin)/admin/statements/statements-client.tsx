@@ -30,16 +30,14 @@ export default function StatementsClient({ rows }: { rows: Row[] }) {
     <div className="p-8">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Statements</h1>
-        <form action={archiveStatement}>
-          <ConfirmSubmitButton
-            action={archiveStatement}
-            hiddenFields={{}}
-            buttonLabel="Archive & Clear"
-            buttonClassName="rounded border border-red-600 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-            confirmTitle="Archive the current statement?"
-            confirmMessage="All current payment records will be moved out of the live statement. Nothing is deleted — it's kept in an archive, and the statement starts fresh from today."
-          />
-        </form>
+        <ConfirmSubmitButton
+          action={archiveStatement}
+          hiddenFields={{}}
+          buttonLabel="Archive & Clear"
+          buttonClassName="rounded border border-red-600 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+          confirmTitle="Archive the current statement?"
+          confirmMessage="All current payment records will be moved out of the live statement. Nothing is deleted — it's kept in an archive, and the statement starts fresh from today."
+        />
       </div>
 
       <div className="mb-4 flex gap-2">
@@ -47,6 +45,48 @@ export default function StatementsClient({ rows }: { rows: Row[] }) {
           <button
             key={p}
             onClick={() => setPeriod(p)}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            
             className={`rounded px-3 py-1.5 text-sm ${period === p ? 'bg-blue-600 text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50'}`}
           >
             {statementPeriodLabel(p)}

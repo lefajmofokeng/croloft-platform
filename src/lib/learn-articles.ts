@@ -20,15 +20,22 @@ export interface LearnArticleItem {
 }
 
 export const LEARN_CATEGORIES = [
-  'Guides',
-  'Tutorials',
-  'Architecture',
-  'APIs & Webhooks',
+  'AI',
+  'Web Development',
+  'App Development',
   'Cloud',
-  'Security',
+  'Cybersecurity',
+  'Blockchain',
+  'Crypto',
+  'Finance',
+  'Retail',
+  'Education',
+  'DevOps',
   'Databases',
-  'Marketing',
-  'Business',
+  'APIs & Webhooks',
+  'UI/UX',
+  'Automation',
+  'Hardware & POS',
 ] as const;
 
 export function slugifyTitle(input: string): string {

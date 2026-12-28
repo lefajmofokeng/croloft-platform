@@ -14,6 +14,8 @@ const navItems = [
   { label: 'Product News', href: '/console/product-news' },
   { label: 'Company News', href: '/console/company-news' },
   { label: 'Learn', href: '/console/learn' },
+  { label: 'Research Papers', href: '/console/research' },
+  { label: 'Events', href: '/console/events' },
   { label: 'Equipment', href: '/console/assets' },
   { label: 'Support', href: '/console/support' },
 ]

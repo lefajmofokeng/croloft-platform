@@ -11,6 +11,9 @@ const navItems = [
   { label: 'Invoices', href: '/console/invoices' },
   { label: 'Statement', href: '/console/statement' },
   { label: 'Credentials', href: '/console/credentials' },
+  { label: 'Product News', href: '/console/product-news' },
+  { label: 'Company News', href: '/console/company-news' },
+  { label: 'Learn', href: '/console/learn' },
   { label: 'Equipment', href: '/console/assets' },
   { label: 'Support', href: '/console/support' },
 ]

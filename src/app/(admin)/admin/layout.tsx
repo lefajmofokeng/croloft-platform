@@ -11,6 +11,9 @@ const navItems = [
   { label: 'Clients', href: '/admin/clients' },
   { label: 'Credentials', href: '/admin/credentials' },
   { label: 'Assets', href: '/admin/assets' },
+  { label: 'Product News', href: '/admin/product-news' },
+  { label: 'Company News', href: '/admin/company-news' },
+  { label: 'Learn', href: '/admin/learn' },
   { label: 'Statements', href: '/admin/statements' },
 ]
 

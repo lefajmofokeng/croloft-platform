@@ -17,6 +17,7 @@ const navItems = [
   { label: 'Research Papers', href: '/admin/research' },
   { label: 'Events', href: '/admin/events' },
   { label: 'Case Studies', href: '/admin/case-studies' },
+  { label: 'Glossary', href: '/admin/glossary' },
   { label: 'Statements', href: '/admin/statements' },
 ]
 

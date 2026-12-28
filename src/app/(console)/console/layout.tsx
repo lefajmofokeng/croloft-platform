@@ -17,6 +17,7 @@ const navItems = [
   { label: 'Research Papers', href: '/console/research' },
   { label: 'Events', href: '/console/events' },
   { label: 'Case Studies', href: '/console/case-studies' },
+  { label: 'Glossary', href: '/console/glossary' },
   { label: 'Equipment', href: '/console/assets' },
   { label: 'Support', href: '/console/support' },
 ]

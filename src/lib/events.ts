@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 
-export type EventAudience = 'public' | 'console' | 'both';
+export type EventAudience = 'public' | 'console' | 'developer' | 'both';
 export type EventStatus = 'upcoming' | 'ongoing' | 'ended';
 
 export interface EventItem {
@@ -42,10 +42,6 @@ export function slugifyTitle(input: string): string {
     .replace(/-+/g, '-');
 }
 
-/**
- * Automatically derives status from start_date and end_date (YYYY-MM-DD)
- * against today's date in YYYY-MM-DD format.
- */
 export function getEventStatus(startDate: string, endDate: string): EventStatus {
   const today = new Date().toISOString().slice(0, 10);
   if (today < startDate) return 'upcoming';
@@ -72,14 +68,18 @@ export function formatEventDateRange(startDate: string, endDate: string): string
 }
 
 export async function getPublishedEvents(options: {
-  surface: 'public' | 'console';
+  surface: 'public' | 'console' | 'developer';
   category?: string;
   status?: string;
   q?: string;
 }): Promise<EventItem[]> {
   const supabase = await createClient();
   const allowedAudiences =
-    options.surface === 'console' ? ['console', 'both'] : ['public', 'both'];
+    options.surface === 'developer'
+      ? ['developer', 'both']
+      : options.surface === 'console'
+        ? ['console', 'both']
+        : ['public', 'both'];
 
   let query = supabase
     .from('events')
@@ -119,11 +119,15 @@ export async function getPublishedEvents(options: {
 
 export async function getEventBySlug(
   slug: string,
-  surface: 'public' | 'console'
+  surface: 'public' | 'console' | 'developer'
 ): Promise<EventItem | null> {
   const supabase = await createClient();
   const allowedAudiences =
-    surface === 'console' ? ['console', 'both'] : ['public', 'both'];
+    surface === 'developer'
+      ? ['developer', 'both']
+      : surface === 'console'
+        ? ['console', 'both']
+        : ['public', 'both'];
 
   const { data, error } = await supabase
     .from('events')

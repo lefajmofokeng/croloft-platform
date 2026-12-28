@@ -150,6 +150,7 @@ export function ChangelogForm({ initial, action, submitLabel }: Props) {
             <option value="both">Public + Client Console</option>
             <option value="public">Public Only</option>
             <option value="console">Client Console Only</option>
+            <option value="developer">Developer Console Only</option>
           </select>
         </div>
       </div>

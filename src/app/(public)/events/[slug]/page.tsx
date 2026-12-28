@@ -8,6 +8,7 @@ import {
   getEventStatus,
 } from '@/lib/events';
 import '@/components/product-news/product-news.css';
+import { ShareBar } from '@/components/share-bar';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,9 +19,24 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const item = await getEventBySlug(slug, 'public');
-  return item
-    ? { title: `${item.title} | Events`, description: item.summary }
-    : { title: 'Event Not Found | Croloft' };
+  if (!item) notFound();
+
+  return {
+    title: `${item.title} | Croloft`,
+    description: item.summary,
+    openGraph: {
+      title: item.title,
+      description: item.summary,
+      type: 'article',
+      ...(item.cover_image_url ? { images: [item.cover_image_url] } : {}),
+    },
+    twitter: {
+      card: item.cover_image_url ? 'summary_large_image' : 'summary',
+      title: item.title,
+      description: item.summary,
+      ...(item.cover_image_url ? { images: [item.cover_image_url] } : {}),
+    },
+  };
 }
 
 export default async function PublicEventDetailPage({ params }: Props) {
@@ -61,6 +77,8 @@ export default async function PublicEventDetailPage({ params }: Props) {
           </a>
         )}
       </header>
+
+      <ShareBar title={item.title} summary={item.summary} />
 
       {item.cover_image_url && (
         <div

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getLearnArticleBySlug } from '@/lib/learn-articles';
 import '@/components/product-news/product-news.css';
+import { ShareBar } from '@/components/share-bar';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,12 @@ export default async function ConsoleLearnDetailPage({ params }: Props) {
           <p className="clx-pn-subtitle">{item.summary}</p>
         </div>
       </header>
+
+      <ShareBar
+        title={item.title}
+        summary={item.summary}
+        sharePath={item.audience !== 'console' ? `/learn/${item.slug}` : undefined}
+      />
 
       {item.cover_image_url && (
         <div

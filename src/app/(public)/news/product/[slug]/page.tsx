@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getProductNewsBySlug } from '@/lib/product-news';
 import '@/components/product-news/product-news.css';
+import { ShareBar } from '@/components/share-bar';
 
 export const revalidate = 300;
 
@@ -13,9 +14,24 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const item = await getProductNewsBySlug(slug, 'public');
-  return item
-    ? { title: `${item.title} | Product News`, description: item.summary }
-    : { title: 'Update Not Found | Croloft' };
+  if (!item) notFound();
+
+  return {
+    title: `${item.title} | Croloft`,
+    description: item.summary,
+    openGraph: {
+      title: item.title,
+      description: item.summary,
+      type: 'article',
+      ...(item.cover_image_url ? { images: [item.cover_image_url] } : {}),
+    },
+    twitter: {
+      card: item.cover_image_url ? 'summary_large_image' : 'summary',
+      title: item.title,
+      description: item.summary,
+      ...(item.cover_image_url ? { images: [item.cover_image_url] } : {}),
+    },
+  };
 }
 
 export default async function PublicProductNewsDetailPage({ params }: Props) {
@@ -38,6 +54,7 @@ export default async function PublicProductNewsDetailPage({ params }: Props) {
           <p className="clx-pn-subtitle">{item.summary}</p>
         </div>
       </header>
+      <ShareBar title={item.title} summary={item.summary} />
       <article className="clx-pn-article">{item.body}</article>
     </main>
   );

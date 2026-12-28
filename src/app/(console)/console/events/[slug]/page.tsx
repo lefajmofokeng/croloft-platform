@@ -7,6 +7,7 @@ import {
   getEventStatus,
 } from '@/lib/events';
 import '@/components/product-news/product-news.css';
+import { ShareBar } from '@/components/share-bar';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,6 +53,12 @@ export default async function ConsoleEventDetailPage({ params }: Props) {
           </a>
         )}
       </header>
+
+      <ShareBar
+          title={item.title}
+          summary={item.summary}
+          sharePath={item.audience !== 'console' ? `/events/${item.slug}` : undefined}
+        />
 
       {item.cover_image_url && (
         <div

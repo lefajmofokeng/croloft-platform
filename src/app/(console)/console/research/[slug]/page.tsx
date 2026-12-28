@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getResearchPaperBySlug } from '@/lib/research-papers';
 import '@/components/product-news/product-news.css';
+import { ShareBar } from '@/components/share-bar';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +21,13 @@ export default async function ConsoleResearchDetailPage({ params }: Props) {
         ← Back to Research Papers
       </Link>
       <header className="clx-pn-header">
+
+        <ShareBar
+          title={item.title}
+          summary={item.summary}
+          sharePath={item.audience !== 'console' ? `/research/${item.slug}` : undefined}
+        />
+        
         <div>
           <div className="clx-pn-meta">
             <span className="clx-pn-tag">{item.category}</span>

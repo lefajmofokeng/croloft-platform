@@ -295,3 +295,46 @@
   gap: 10px;
   align-items: center;
 }
+
+/* Share Bar */
+.clx-pn-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  background: var(--pn-surface);
+  border: 1px solid var(--pn-border);
+  border-radius: 6px;
+}
+
+.clx-pn-share-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pn-muted);
+  margin-right: 4px;
+}
+
+.clx-pn-share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--pn-border);
+  border-radius: 4px;
+  background: var(--pn-surface);
+  color: var(--pn-ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.clx-pn-share-btn:hover {
+  border-color: var(--pn-accent);
+  color: var(--pn-accent);
+}

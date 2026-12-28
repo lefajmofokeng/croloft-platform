@@ -16,6 +16,7 @@ const navItems = [
   { label: 'Learn', href: '/admin/learn' },
   { label: 'Research Papers', href: '/admin/research' },
   { label: 'Events', href: '/admin/events' },
+  { label: 'Case Studies', href: '/admin/case-studies' },
   { label: 'Statements', href: '/admin/statements' },
 ]
 

@@ -23,6 +23,7 @@ const navItems = [
   { label: 'Changelog', href: '/console/changelog' },
   { label: 'Equipment', href: '/console/assets' },
   { label: 'Support', href: '/console/support' },
+  { label: 'Contact', href: '/console/contact' },
 ]
 
 export default async function PortalLayout({

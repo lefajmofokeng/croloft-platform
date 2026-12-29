@@ -22,6 +22,7 @@ const navItems = [
   { label: 'Careers', href: '/admin/careers' },
   { label: 'Statements', href: '/admin/statements' },
   { label: 'Capabilities', href: '/admin/capabilities' },
+  { label: 'Contact', href: '/admin/contact' },
 ]
 
 export default function AdminLayout({

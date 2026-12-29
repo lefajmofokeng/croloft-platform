@@ -2,6 +2,7 @@ import LogoutButton from '@/components/logout-button'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import PortalSearchBox from '../console-search-box'
+import { ConsoleHeaderNotifications } from '@/components/console/console-header-notifications'
 
 const navItems = [
   { label: 'Dashboard', href: '/console' },
@@ -66,6 +67,7 @@ export default async function PortalLayout({
             <span className="text-sm text-gray-600">
               {profile?.full_name || profile?.email}
             </span>
+            <ConsoleHeaderNotifications/>
             <LogoutButton />
           </div>
         </div>

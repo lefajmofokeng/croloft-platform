@@ -5,6 +5,7 @@ import MetricChart from '@/components/metric-chart'
 import { aggregateStatement, statementPeriodLabel, STATEMENT_PERIODS } from '@/lib/statement-aggregate'
 import { archiveStatement } from './actions'
 import ConfirmSubmitButton from '@/components/confirm-submit-button'
+import { openBusinessStatementPdf } from '@/lib/business-statement-pdf'
 
 type Row = {
   amount: number
@@ -15,7 +16,43 @@ type Row = {
   invoiceNumber: string
 }
 
-export default function StatementsClient({ rows }: { rows: Row[] }) {
+type OutstandingRow = {
+  clientName: string
+  title: string
+  invoiceNumber: string
+  total: number
+  dueDate: string | null
+  status: string
+}
+
+type ActiveProjectRow = {
+  id: string
+  name: string
+  projectNumber: string
+  status: string
+  clientName: string
+  totalValue: number
+}
+
+export default function StatementsClient({
+  rows,
+  outstandingTotal,
+  outstandingRows,
+  activeProjectsTotal,
+  activeProjectsCount,
+  activeProjectRows,
+  activeClientsCount,
+  totalClients,
+  }: {
+    rows: Row[]
+    outstandingTotal: number
+    outstandingRows: OutstandingRow[]
+    activeProjectsTotal: number
+    activeProjectsCount: number
+    activeProjectRows: ActiveProjectRow[]
+    activeClientsCount: number
+    totalClients: number
+  }) {
   const [period, setPeriod] = useState<(typeof STATEMENT_PERIODS)[number]>('month')
   const { total, activeClients, guestClients, chart } = aggregateStatement(rows, period)
 
@@ -30,6 +67,36 @@ export default function StatementsClient({ rows }: { rows: Row[] }) {
     <div className="p-8">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Statements</h1>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() =>
+              openBusinessStatementPdf({
+                periodLabel: statementPeriodLabel(period),
+                periodStart: since.toISOString().slice(0, 10),
+                generatedAt: new Date().toISOString().slice(0, 10),
+                revenueCollected: total,
+                revenueRows: periodRows.map((r) => ({
+                  paid_at: r.paid_at,
+                  description: r.description,
+                  invoiceNumber: r.invoiceNumber,
+                  amount: r.amount,
+                })),
+                chart,
+                outstandingTotal,
+                outstandingRows,
+                activeProjectsTotal,
+                activeProjectRows,
+                activeClientsCount,
+                totalClients,
+                payingRegisteredCount: activeClients,
+                payingGuestCount: guestClients,
+              })
+            }
+            className="rounded border border-blue-600 px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50"
+          >
+            Print Business Statement
+          </button>
+        </div>  
         <ConfirmSubmitButton
           action={archiveStatement}
           hiddenFields={{}}
@@ -45,48 +112,6 @@ export default function StatementsClient({ rows }: { rows: Row[] }) {
           <button
             key={p}
             onClick={() => setPeriod(p)}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-            
             className={`rounded px-3 py-1.5 text-sm ${period === p ? 'bg-blue-600 text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50'}`}
           >
             {statementPeriodLabel(p)}
@@ -94,18 +119,41 @@ export default function StatementsClient({ rows }: { rows: Row[] }) {
         ))}
       </div>
 
+            <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-400">Period Activity</p>
       <div className="mb-4 grid grid-cols-3 gap-3">
         <div className="rounded border p-3">
-          <p className="text-xs text-gray-500">Total Revenue</p>
+          <p className="text-xs text-gray-500">Revenue Collected</p>
           <p className="text-2xl font-semibold">R{total.toFixed(2)}</p>
         </div>
         <div className="rounded border p-3">
-          <p className="text-xs text-gray-500">Active Clients</p>
+          <p className="text-xs text-gray-500">Paying Clients (Registered)</p>
           <p className="text-2xl font-semibold">{activeClients}</p>
         </div>
         <div className="rounded border p-3">
-          <p className="text-xs text-gray-500">Guest Clients</p>
+          <p className="text-xs text-gray-500">Paying Clients (Guest)</p>
           <p className="text-2xl font-semibold">{guestClients}</p>
+        </div>
+      </div>
+
+      <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-400">Business Position (as of today)</p>
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded border p-3">
+          <p className="text-xs text-gray-500">Outstanding Receivables</p>
+          <p className="text-2xl font-semibold">R{outstandingTotal.toFixed(2)}</p>
+          <p className="text-xs text-gray-400">{outstandingRows.length} unpaid invoice(s)</p>
+        </div>
+        <div className="rounded border p-3">
+          <p className="text-xs text-gray-500">Active Projects</p>
+          <p className="text-2xl font-semibold">{activeProjectsCount}</p>
+          <p className="text-xs text-gray-400">R{activeProjectsTotal.toFixed(2)} contracted value</p>
+        </div>
+        <div className="rounded border p-3">
+          <p className="text-xs text-gray-500">Clients with Active Work</p>
+          <p className="text-2xl font-semibold">{activeClientsCount}</p>
+        </div>
+        <div className="rounded border p-3">
+          <p className="text-xs text-gray-500">Total Registered Clients</p>
+          <p className="text-2xl font-semibold">{totalClients}</p>
         </div>
       </div>
 

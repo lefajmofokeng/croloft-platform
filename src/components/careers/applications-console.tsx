@@ -34,13 +34,18 @@ export function ApplicationsConsole({ initialApps, highlightId }: Props) {
   const [selectedIds, setSelectedIds] = useState<string[]>(
     highlightId ? [highlightId] : []
   );
-  const [activeId, setActiveId] = useState<string | null>(
-    highlightId ?? initialApps[0]?.id ?? null
-  );
-  const [noteDraft, setNoteDraft] = useState<string>(
-    initialApps.find((a) => a.id === (highlightId ?? initialApps[0]?.id))
-      ?.reviewer_notes ?? ''
-  );
+
+  // Slide-over drawer state
+  const [drawerAppId, setDrawerAppId] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [activeDoc, setActiveDoc] = useState<{
+    name: string;
+    label: string;
+    url: string;
+    isImage: boolean;
+  } | null>(null);
+  const [docLoading, setDocLoading] = useState(false);
+
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -84,9 +89,9 @@ export function ApplicationsConsole({ initialApps, highlightId }: Props) {
     [apps, selectedIds]
   );
 
-  const activeApp = useMemo(
-    () => apps.find((a) => a.id === activeId) ?? null,
-    [apps, activeId]
+  const drawerApp = useMemo(
+    () => apps.find((a) => a.id === drawerAppId) ?? null,
+    [apps, drawerAppId]
   );
 
   function toggleSelect(id: string) {
@@ -95,9 +100,30 @@ export function ApplicationsConsole({ initialApps, highlightId }: Props) {
     );
   }
 
-  function openReview(app: EnrichedApplication) {
-    setActiveId(app.id);
+  function openDrawer(app: EnrichedApplication) {
+    setDrawerAppId(app.id);
     setNoteDraft(app.reviewer_notes ?? '');
+    setActiveDoc(null);
+    if (app.uploaded_files.length > 0) {
+      void previewFile(app.uploaded_files[0]);
+    }
+  }
+
+  function closeDrawer() {
+    setDrawerAppId(null);
+    setActiveDoc(null);
+  }
+
+  async function previewFile(file: { label: string; name: string; path: string }) {
+    setDocLoading(true);
+    const res = await getSignedApplicationFileUrlAction(file.path);
+    setDocLoading(false);
+    if (!res.ok || !res.url) {
+      setFeedback(res.error ?? 'Could not load document preview.');
+      return;
+    }
+    const isImage = /\.(png|jpe?g|webp|gif)$/i.test(file.name);
+    setActiveDoc({ name: file.name, label: file.label, url: res.url, isImage });
   }
 
   async function setStatus(appId: string, status: ApplicationStatus, note?: string) {
@@ -183,30 +209,22 @@ export function ApplicationsConsole({ initialApps, highlightId }: Props) {
     URL.revokeObjectURL(url);
   }
 
-  async function downloadPrivateFile(path: string) {
-    const res = await getSignedApplicationFileUrlAction(path);
-    if (!res.ok || !res.url) {
-      setFeedback(res.error ?? 'Could not generate download link.');
-      return;
-    }
-    window.open(res.url, '_blank', 'noopener,noreferrer');
-  }
-
   return (
-    <main className="clx-car-page" style={{ padding: '32px 0 80px' }}>
-      <div className="clx-car-container">
-        <div
-          className="no-print"
-          style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}
-        >
+    <main className="clx-app-shell">
+      <div className="clx-app-container">
+        <div className="clx-app-header no-print">
           <div>
             <Link href="/admin/careers" className="clx-car-btn clx-car-btn-secondary">
               ← Back to Careers
             </Link>
-            <h1 style={{ margin: '14px 0 0' }}>Applications Console ({apps.length})</h1>
+            <h1 className="clx-app-title">Applications</h1>
+            <p className="clx-app-subtitle">
+              {apps.length} total · {stageCounts.new} new · {stageCounts.interview}{' '}
+              in interview
+            </p>
           </div>
           {feedback && (
-            <div style={{ alignSelf: 'center', fontWeight: 600, color: '#0056b3' }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: '#0056b3' }}>
               {feedback}
             </div>
           )}
@@ -237,126 +255,154 @@ export function ApplicationsConsole({ initialApps, highlightId }: Props) {
 
           <input
             type="search"
-            className="clx-car-input"
-            style={{ width: 280 }}
+            className="clx-app-search"
             placeholder="Search candidate, email, or role..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
 
-        <div className="clx-car-table-wrap no-print">
-          <table className="clx-car-table">
-            <thead>
-              <tr>
-                <th style={{ width: 38 }}>
-                  <input
-                    type="checkbox"
-                    aria-label="Select all filtered"
-                    checked={
-                      filtered.length > 0 &&
-                      filtered.every((a) => selectedIds.includes(a.id))
-                    }
-                    onChange={(e) =>
-                      setSelectedIds(
-                        e.target.checked
-                          ? Array.from(new Set([...selectedIds, ...filtered.map((a) => a.id)]))
-                          : selectedIds.filter((id) => !filtered.some((a) => a.id === id))
-                      )
-                    }
-                  />
-                </th>
-                <th>Candidate</th>
-                <th>Role</th>
-                <th>Stage</th>
-                <th>Move Stage</th>
-                <th>Review</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((app) => {
-                const dupCount = emailCounts.get(app.applicant_email.toLowerCase()) ?? 1;
-                return (
-                  <tr
-                    key={app.id}
-                    style={
-                      app.id === highlightId
-                        ? { background: 'rgba(0, 145, 255, 0.08)' }
-                        : undefined
-                    }
-                  >
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.includes(app.id)}
-                        onChange={() => toggleSelect(app.id)}
-                      />
-                    </td>
-                    <td>
-                      <strong>{app.applicant_name}</strong>
-                      {dupCount > 1 && (
-                        <span
-                          style={{
-                            marginLeft: 8,
-                            fontSize: 11,
-                            padding: '2px 6px',
-                            borderRadius: 4,
-                            background: '#fef3c7',
-                            color: '#92400e',
-                          }}
-                        >
-                          {dupCount}x applicant
+        <div className="clx-app-card no-print">
+          <div className="clx-app-table-wrap">
+            <table className="clx-app-table">
+              <thead>
+                <tr>
+                  <th style={{ width: 40 }}>
+                    <input
+                      type="checkbox"
+                      aria-label="Select all filtered"
+                      checked={
+                        filtered.length > 0 &&
+                        filtered.every((a) => selectedIds.includes(a.id))
+                      }
+                      onChange={(e) =>
+                        setSelectedIds(
+                          e.target.checked
+                            ? Array.from(
+                                new Set([...selectedIds, ...filtered.map((a) => a.id)])
+                              )
+                            : selectedIds.filter((id) => !filtered.some((a) => a.id === id))
+                        )
+                      }
+                    />
+                  </th>
+                  <th>Candidate</th>
+                  <th>Role</th>
+                  <th>Docs</th>
+                  <th>Stage</th>
+                  <th>Move Stage</th>
+                  <th style={{ textAlign: 'right' }}>Review</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((app) => {
+                  const dupCount = emailCounts.get(app.applicant_email.toLowerCase()) ?? 1;
+                  return (
+                    <tr
+                      key={app.id}
+                      style={
+                        app.id === highlightId
+                          ? { background: 'rgba(0, 145, 255, 0.06)' }
+                          : undefined
+                      }
+                    >
+                      <td>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(app.id)}
+                          onChange={() => toggleSelect(app.id)}
+                        />
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600, color: '#010119' }}>
+                          {app.applicant_name}
+                          {dupCount > 1 && (
+                            <span
+                              style={{
+                                marginLeft: 8,
+                                fontSize: 11,
+                                padding: '2px 6px',
+                                borderRadius: 4,
+                                background: '#fef3c7',
+                                color: '#92400e',
+                              }}
+                            >
+                              {dupCount}x
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 12, color: '#64748b' }}>
+                          {app.applicant_email}
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 500 }}>{app.job_title}</div>
+                        <div style={{ fontSize: 12, color: '#64748b' }}>
+                          {app.job_department}
+                        </div>
+                      </td>
+                      <td>
+                        {app.uploaded_files.length === 0 ? (
+                          <span style={{ color: '#94a3b8' }}>—</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="clx-app-doc-chip"
+                            onClick={() => openDrawer(app)}
+                          >
+                            {app.uploaded_files.length} file
+                            {app.uploaded_files.length > 1 ? 's' : ''}
+                          </button>
+                        )}
+                      </td>
+                      <td>
+                        <span className="clx-app-pill" data-status={app.status}>
+                          {app.status}
                         </span>
-                      )}
-                      <div style={{ fontSize: 12, color: '#556075' }}>
-                        {app.applicant_email}
-                      </div>
-                    </td>
-                    <td>
-                      {app.job_title}
-                      <div style={{ fontSize: 12, color: '#556075' }}>
-                        {app.job_department} · {app.job_location}
-                      </div>
-                    </td>
-                    <td>
-                      <span className="clx-app-pill" data-status={app.status}>
-                        {app.status}
-                      </span>
-                    </td>
-                    <td>
-                      <select
-                        className="clx-car-select"
-                        style={{ height: 36, minWidth: 132 }}
-                        disabled={busyId === app.id}
-                        value={app.status}
-                        onChange={(e) =>
-                          setStatus(app.id, e.target.value as ApplicationStatus)
-                        }
-                      >
-                        {APPLICATION_STATUSES.map((s) => (
-                          <option key={s.value} value={s.value}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="clx-car-btn clx-car-btn-secondary"
-                        style={{ height: 34, padding: '0 12px' }}
-                        onClick={() => openReview(app)}
-                      >
-                        Inspect
-                      </button>
+                      </td>
+                      <td>
+                        <select
+                          className="clx-car-select"
+                          style={{ height: 34, minWidth: 126, fontSize: 13 }}
+                          disabled={busyId === app.id}
+                          value={app.status}
+                          onChange={(e) =>
+                            setStatus(app.id, e.target.value as ApplicationStatus)
+                          }
+                        >
+                          {APPLICATION_STATUSES.map((s) => (
+                            <option key={s.value} value={s.value}>
+                              {s.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <button
+                          type="button"
+                          className="clx-car-btn clx-car-btn-secondary"
+                          style={{ height: 32, padding: '0 12px', fontSize: 13 }}
+                          onClick={() => openDrawer(app)}
+                        >
+                          Inspect
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={7} style={{ textAlign: 'center', padding: 36, color: '#64748b' }}>
+                      No applications match your filter.
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
 
+        {/* Selected Group / Print PDF Table */}
         {selectedApps.length > 0 && (
           <section className="clx-app-selected-box clx-app-print-only">
             <div
@@ -366,13 +412,14 @@ export function ApplicationsConsole({ initialApps, highlightId }: Props) {
                 alignItems: 'center',
                 flexWrap: 'wrap',
                 gap: 12,
+                marginBottom: 14,
               }}
             >
               <div>
-                <p className="clx-car-label" style={{ marginBottom: 2 }}>
-                  Shortlist / Selected Group
-                </p>
-                <h2 style={{ margin: 0 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#0091ff' }}>
+                  Shortlist
+                </div>
+                <h2 style={{ margin: '2px 0 0', fontSize: 20 }}>
                   Selected Candidates ({selectedApps.length})
                 </h2>
               </div>
@@ -409,8 +456,8 @@ export function ApplicationsConsole({ initialApps, highlightId }: Props) {
               </div>
             </div>
 
-            <div className="clx-car-table-wrap">
-              <table className="clx-car-table">
+            <div className="clx-app-table-wrap">
+              <table className="clx-app-table">
                 <thead>
                   <tr>
                     <th>Candidate</th>
@@ -443,11 +490,7 @@ export function ApplicationsConsole({ initialApps, highlightId }: Props) {
                         </td>
                         <td>
                           {reqEntries.length === 0 ? (
-                            <span style={{ color: '#556075' }}>
-                              {Object.entries(app.answers)
-                                .map(([k, v]) => `${k}: ${v}`)
-                                .join(' · ') || '—'}
-                            </span>
+                            <span style={{ color: '#64748b' }}>—</span>
                           ) : (
                             <ul style={{ margin: 0, paddingLeft: 16 }}>
                               {reqEntries.map(([label, value]) => (
@@ -469,93 +512,185 @@ export function ApplicationsConsole({ initialApps, highlightId }: Props) {
             </div>
           </section>
         )}
+      </div>
 
-        {activeApp && (
-          <section className="clx-app-drawer no-print">
-            <h2 style={{ marginTop: 0 }}>
-              Review: {activeApp.applicant_name} — {activeApp.job_title}
-            </h2>
-            <p style={{ color: '#556075', marginTop: 4 }}>
-              {activeApp.applicant_email}
-              {activeApp.applicant_phone ? ` · ${activeApp.applicant_phone}` : ''}
-            </p>
-
-            <h3 className="clx-car-section-title">Submitted Responses</h3>
-            <dl
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: 12,
-              }}
-            >
-              {Object.entries(activeApp.answers).map(([k, v]) => (
-                <div key={k}>
-                  <dt className="clx-car-label">{k}</dt>
-                  <dd style={{ margin: 0 }}>{v || '—'}</dd>
+      {/* Slide-Over Candidate & Inline Document Preview Drawer */}
+      {drawerApp && (
+        <div
+          className="clx-app-backdrop no-print"
+          onClick={closeDrawer}
+          role="dialog"
+          aria-modal="true"
+        >
+          <aside
+            className="clx-app-drawer-panel"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="clx-app-drawer-head">
+              <div>
+                <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#94a3b8' }}>
+                  {drawerApp.job_title}
                 </div>
-              ))}
-            </dl>
-
-            <h3 className="clx-car-section-title">Uploaded Documents (Private)</h3>
-            {activeApp.uploaded_files.length === 0 ? (
-              <p style={{ color: '#556075' }}>No files uploaded.</p>
-            ) : (
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {activeApp.uploaded_files.map((f) => (
-                  <button
-                    key={f.path}
-                    type="button"
-                    className="clx-car-btn clx-car-btn-secondary"
-                    onClick={() => downloadPrivateFile(f.path)}
-                  >
-                    Download {f.label} ({f.name})
-                  </button>
-                ))}
+                <h2 style={{ margin: '2px 0 0', fontSize: 18 }}>
+                  {drawerApp.applicant_name}
+                </h2>
               </div>
-            )}
-
-            <h3 className="clx-car-section-title">Internal Notes & Decision</h3>
-            <textarea
-              rows={3}
-              className="clx-car-textarea"
-              placeholder="Interview feedback, rubric score, or decision note..."
-              value={noteDraft}
-              onChange={(e) => setNoteDraft(e.target.value)}
-            />
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
               <button
                 type="button"
-                className="clx-car-btn"
-                onClick={() => setStatus(activeApp.id, activeApp.status, noteDraft)}
+                onClick={closeDrawer}
+                style={{
+                  border: '1px solid #334155',
+                  background: '#0f172a',
+                  color: '#ffffff',
+                  borderRadius: 6,
+                  padding: '6px 12px',
+                  cursor: 'pointer',
+                  fontSize: 13,
+                }}
               >
-                Save Note
-              </button>
-              <button
-                type="button"
-                className="clx-car-btn clx-car-btn-secondary"
-                onClick={() => setStatus(activeApp.id, 'interview', noteDraft)}
-              >
-                Schedule / Interview
-              </button>
-              <button
-                type="button"
-                className="clx-car-btn"
-                style={{ background: '#166534', borderColor: '#166534' }}
-                onClick={() => setStatus(activeApp.id, 'accepted', noteDraft)}
-              >
-                Accept
-              </button>
-              <button
-                type="button"
-                className="clx-car-btn clx-car-btn-danger"
-                onClick={() => setStatus(activeApp.id, 'rejected', noteDraft)}
-              >
-                Reject
+                Close ✕
               </button>
             </div>
-          </section>
-        )}
-      </div>
+
+            <div className="clx-app-drawer-body">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                <div style={{ fontSize: 13, color: '#475569' }}>
+                  {drawerApp.applicant_email}
+                  {drawerApp.applicant_phone ? ` · ${drawerApp.applicant_phone}` : ''}
+                </div>
+                <span className="clx-app-pill" data-status={drawerApp.status}>
+                  {drawerApp.status}
+                </span>
+              </div>
+
+              {/* Inline Document Viewer */}
+              <h3 className="clx-car-section-title" style={{ marginTop: 22 }}>
+                Documents
+              </h3>
+              {drawerApp.uploaded_files.length === 0 ? (
+                <p style={{ fontSize: 13, color: '#64748b' }}>No documents uploaded.</p>
+              ) : (
+                <>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {drawerApp.uploaded_files.map((f) => (
+                      <button
+                        key={f.path}
+                        type="button"
+                        className="clx-app-doc-chip"
+                        data-active={activeDoc?.name === f.name}
+                        onClick={() => previewFile(f)}
+                      >
+                        {f.label}: {f.name}
+                      </button>
+                    ))}
+                  </div>
+
+                  {docLoading && (
+                    <p style={{ fontSize: 13, color: '#64748b', marginTop: 10 }}>
+                      Loading document preview...
+                    </p>
+                  )}
+
+                  {activeDoc && !docLoading && (
+                    <div className="clx-app-doc-viewer">
+                      {activeDoc.isImage ? (
+                        <img
+                          src={activeDoc.url}
+                          alt={activeDoc.name}
+                          className="clx-app-doc-img"
+                        />
+                      ) : (
+                        <iframe
+                          src={activeDoc.url}
+                          title={activeDoc.name}
+                          className="clx-app-doc-frame"
+                        />
+                      )}
+                      <div
+                        style={{
+                          padding: '8px 12px',
+                          background: '#f8fafc',
+                          borderTop: '1px solid #e2e8f0',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          fontSize: 12,
+                        }}
+                      >
+                        <span style={{ color: '#475569' }}>{activeDoc.name}</span>
+                        <a
+                          href={activeDoc.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: '#0056b3', fontWeight: 600 }}
+                        >
+                          Open / Download ↗
+                        </a>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* Answers Grid */}
+              <h3 className="clx-car-section-title" style={{ marginTop: 24 }}>
+                Submitted Responses
+              </h3>
+              <dl className="clx-app-kv-grid">
+                {Object.entries(drawerApp.answers).map(([k, v]) => (
+                  <div key={k} className="clx-app-kv">
+                    <dt>{k}</dt>
+                    <dd>{v || '—'}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              {/* Internal Notes & Stage Decision */}
+              <h3 className="clx-car-section-title" style={{ marginTop: 24 }}>
+                Internal Notes & Decision
+              </h3>
+              <textarea
+                rows={3}
+                className="clx-car-textarea"
+                placeholder="Interview feedback, rubric score, or decision note..."
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+              />
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+                <button
+                  type="button"
+                  className="clx-car-btn"
+                  onClick={() => setStatus(drawerApp.id, drawerApp.status, noteDraft)}
+                >
+                  Save Note
+                </button>
+                <button
+                  type="button"
+                  className="clx-car-btn clx-car-btn-secondary"
+                  onClick={() => setStatus(drawerApp.id, 'interview', noteDraft)}
+                >
+                  Interview
+                </button>
+                <button
+                  type="button"
+                  className="clx-car-btn"
+                  style={{ background: '#166534', borderColor: '#166534' }}
+                  onClick={() => setStatus(drawerApp.id, 'accepted', noteDraft)}
+                >
+                  Accept
+                </button>
+                <button
+                  type="button"
+                  className="clx-car-btn clx-car-btn-danger"
+                  onClick={() => setStatus(drawerApp.id, 'rejected', noteDraft)}
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
     </main>
   );
 }

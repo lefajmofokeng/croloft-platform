@@ -9,6 +9,7 @@ import {
   type CareerJob,
 } from '@/lib/careers-shared';
 import '@/app/(public)/careers/careers.css';
+import '@/app/(admin)/admin/careers/applications/applications.css';
 
 interface Props {
   job: CareerJob;
@@ -20,7 +21,10 @@ export function JobDetailFlow({ job, submitAction }: Props) {
   const canApply = isApplicationWindowOpen(job.apply_from, job.apply_until);
 
   return (
-    <div className="clx-car-page" style={{ minHeight: '100vh', paddingBottom: 80 }}>
+    <div
+      className="clx-car-page"
+      style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
+    >
       <header className="clx-car-job-header">
         {step === 'details' ? (
           <Link href="/careers#jobs" className="clx-car-back-icon">
@@ -52,18 +56,31 @@ export function JobDetailFlow({ job, submitAction }: Props) {
             {job.location} · {job.employment_type}
           </p>
           {(job.apply_from || job.apply_until) && (
-            <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--car-muted)' }}>
-              Applications: {job.apply_from ?? 'Open'} → {job.apply_until ?? 'No deadline'}
+            <p
+              style={{
+                margin: '8px 0 0',
+                fontSize: 13,
+                color: 'var(--car-muted)',
+              }}
+            >
+              Applications: {job.apply_from ?? 'Open'} →{' '}
+              {job.apply_until ?? 'No deadline'}
             </p>
           )}
         </div>
       </section>
 
-      <main className="clx-car-container" style={{ maxWidth: 820 }}>
+      <main
+        className="clx-car-container"
+        style={{ maxWidth: 820, flex: 1, width: '100%' }}
+      >
         {step === 'details' ? (
           <div className="clx-car-detail-card">
             <p style={{ fontSize: 17, marginTop: 0 }}>{job.summary}</p>
-            <ShareBar title={`${job.title} — Croloft Careers`} summary={job.summary} />
+            <ShareBar
+              title={`${job.title} — Croloft Careers`}
+              summary={job.summary}
+            />
 
             <h2 className="clx-car-section-title">About the Role</h2>
             <p style={{ whiteSpace: 'pre-line' }}>{job.about_role}</p>
@@ -122,6 +139,20 @@ export function JobDetailFlow({ job, submitAction }: Props) {
           </div>
         )}
       </main>
+
+      <footer className="clx-car-job-footer">
+        <div className="clx-car-job-footer-inner">
+          <div style={{ fontSize: 14, color: '#475569' }}>
+            Already applied for a role with us? Check your application status.
+          </div>
+          <Link
+            href="/careers/track"
+            className="clx-car-btn clx-car-btn-secondary"
+          >
+            Track Application Status
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import type { ConsoleNotification } from '@/lib/notifications';
+import type { ConsoleNotification, NotificationAudience } from '@/lib/notifications';
 import {
   markAllNotificationsReadAction,
   markNotificationReadAction,
@@ -13,11 +13,13 @@ import './console-notifications.css';
 interface Props {
   initialItems: ConsoleNotification[];
   initialUnreadCount: number;
+  audience?: NotificationAudience;
 }
 
 export function ConsoleNotificationBell({
   initialItems,
   initialUnreadCount,
+  audience = 'admin',
 }: Props) {
   const router = useRouter();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -35,6 +37,7 @@ export function ConsoleNotificationBell({
         { event: 'INSERT', schema: 'public', table: 'console_notifications' },
         (payload) => {
           const incoming = payload.new as ConsoleNotification;
+          if (incoming.audience && incoming.audience !== audience) return;
           setItems((prev) => [incoming, ...prev].slice(0, 25));
           if (!incoming.is_read) {
             setUnreadCount((c) => c + 1);
@@ -46,7 +49,7 @@ export function ConsoleNotificationBell({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [audience]);
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {

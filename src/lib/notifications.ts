@@ -1,5 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 
+export type NotificationAudience = 'admin' | 'client';
+
 export type NotificationCategory =
   | 'application'
   | 'career_job'
@@ -9,6 +11,7 @@ export type NotificationCategory =
 
 export interface ConsoleNotification {
   id: string;
+  audience?: NotificationAudience;
   category: NotificationCategory;
   title: string;
   body: string;
@@ -18,7 +21,10 @@ export interface ConsoleNotification {
   created_at: string;
 }
 
-export async function getConsoleNotifications(limit = 25): Promise<{
+export async function getConsoleNotifications(
+  limit = 25,
+  audience: NotificationAudience = 'admin'
+): Promise<{
   items: ConsoleNotification[];
   unreadCount: number;
 }> {
@@ -26,6 +32,7 @@ export async function getConsoleNotifications(limit = 25): Promise<{
   const { data, error } = await admin
     .from('console_notifications')
     .select('*')
+    .eq('audience', audience)
     .order('created_at', { ascending: false })
     .limit(limit);
 
@@ -40,6 +47,7 @@ export async function getConsoleNotifications(limit = 25): Promise<{
 }
 
 export async function emitConsoleNotification(input: {
+  audience?: NotificationAudience;
   category: NotificationCategory;
   title: string;
   body: string;
@@ -48,6 +56,7 @@ export async function emitConsoleNotification(input: {
 }): Promise<void> {
   const admin = createAdminClient();
   const { error } = await admin.from('console_notifications').insert({
+    audience: input.audience ?? 'admin',
     category: input.category,
     title: input.title,
     body: input.body,

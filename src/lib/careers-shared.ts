@@ -58,7 +58,7 @@ export interface JobApplicationRecord {
     path: string;
     name: string;
   }>;
-  status: 'new' | 'reviewing' | 'shortlisted' | 'rejected';
+  status: ApplicationStatus;
   created_at: string;
 }
 
@@ -166,3 +166,49 @@ export function splitLines(raw: string): string[] {
     .map((line) => line.replace(/^[-•*]\s*/, '').trim())
     .filter(Boolean);
 }
+
+export type ApplicationStatus =
+  | 'new'
+  | 'reviewing'
+  | 'shortlisted'
+  | 'interview'
+  | 'accepted'
+  | 'rejected';
+
+export interface StatusHistoryEntry {
+  status: ApplicationStatus;
+  at: string;
+  note?: string;
+}
+
+export interface JobApplicationRecord {
+  id: string;
+  job_id: string;
+  applicant_name: string;
+  applicant_email: string;
+  applicant_phone: string | null;
+  answers: Record<string, string>;
+  uploaded_files: Array<{
+    field_id: string;
+    label: string;
+    path: string;
+    name: string;
+  }>;
+  status: ApplicationStatus;
+  reviewer_notes: string;
+  status_history: StatusHistoryEntry[];
+  created_at: string;
+  updated_at: string;
+}
+
+export const APPLICATION_STATUSES: Array<{
+  value: ApplicationStatus;
+  label: string;
+}> = [
+  { value: 'new', label: 'New' },
+  { value: 'shortlisted', label: 'Shortlisted' },
+  { value: 'reviewing', label: 'Reviewing' },
+  { value: 'interview', label: 'Interview' },
+  { value: 'accepted', label: 'Accepted' },
+  { value: 'rejected', label: 'Rejected' },
+];

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import type { CareerFormField } from '@/lib/careers-shared';
 import '@/app/(public)/careers/careers.css';
 
@@ -20,6 +21,7 @@ export function JobApplicationForm({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedName, setSubmittedName] = useState<string | null>(null);
+  const [submittedEmail, setSubmittedEmail] = useState<string>('');
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -39,6 +41,7 @@ export function JobApplicationForm({
     }
 
     setSubmittedName(String(fd.get('applicant_name') ?? 'Candidate'));
+    setSubmittedEmail(String(fd.get('applicant_email') ?? '').trim());
     form.reset();
   }
 
@@ -50,6 +53,21 @@ export function JobApplicationForm({
           Thank you, <strong>{submittedName}</strong>. Your application for{' '}
           <strong>{jobTitle}</strong> has been saved for manual review.
         </p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
+          <Link
+            href={
+              submittedEmail
+                ? `/careers/track?email=${encodeURIComponent(submittedEmail)}`
+                : '/careers/track'
+            }
+            className="clx-car-btn"
+          >
+            Track Your Applications
+          </Link>
+          <Link href="/careers" className="clx-car-btn clx-car-btn-secondary">
+            Back to Careers
+          </Link>
+        </div>
       </div>
     );
   }

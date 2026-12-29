@@ -18,6 +18,20 @@ export async function updateInquiryStatusAction(
   return { ok: true };
 }
 
+export async function deleteInquiryAction(
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from('contact_inquiries')
+    .delete()
+    .eq('id', id);
+
+  if (error) return { ok: false, error: error.message };
+  revalidatePath('/admin/contact');
+  return { ok: true };
+}
+
 export async function updateReportStatusAction(
   id: string,
   status: 'open' | 'reviewed' | 'dismissed'
@@ -26,6 +40,20 @@ export async function updateReportStatusAction(
   const { error } = await admin
     .from('contact_reports')
     .update({ status })
+    .eq('id', id);
+
+  if (error) return { ok: false, error: error.message };
+  revalidatePath('/admin/contact');
+  return { ok: true };
+}
+
+export async function deleteReportAction(
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from('contact_reports')
+    .delete()
     .eq('id', id);
 
   if (error) return { ok: false, error: error.message };

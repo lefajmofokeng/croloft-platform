@@ -1,12 +1,15 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import type {
   ContactInquiryRecord,
   ContactReportRecord,
 } from '@/lib/contact-shared';
 import {
+  deleteInquiryAction,
+  deleteReportAction,
   updateInquiryStatusAction,
   updateReportStatusAction,
 } from '@/app/(admin)/admin/contact/actions';
@@ -16,6 +19,10 @@ import '@/app/(admin)/admin/careers/applications/applications.css';
 interface Props {
   initialInquiries: ContactInquiryRecord[];
   initialReports: ContactReportRecord[];
+  inquiriesTotal: number;
+  reportsTotal: number;
+  page: number;
+  pageSize: number;
   initialTab?: 'inquiries' | 'reports';
   highlightId?: string;
 }
@@ -23,9 +30,14 @@ interface Props {
 export function AdminContactInbox({
   initialInquiries,
   initialReports,
+  inquiriesTotal,
+  reportsTotal,
+  page,
+  pageSize,
   initialTab = 'inquiries',
   highlightId,
 }: Props) {
+  const router = useRouter();
   const [tab, setTab] = useState<'inquiries' | 'reports'>(initialTab);
   const [inquiries, setInquiries] =
     useState<ContactInquiryRecord[]>(initialInquiries);
@@ -36,18 +48,43 @@ export function AdminContactInbox({
       : initialInquiries[0]?.id ?? null
   );
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setInquiries(initialInquiries);
+    setReports(initialReports);
+    setTab(initialTab);
+    setActiveInquiryId(
+      initialTab === 'inquiries' && highlightId
+        ? highlightId
+        : initialInquiries[0]?.id ?? null
+    );
+  }, [initialInquiries, initialReports, initialTab, highlightId]);
 
   const activeInquiry = useMemo(
     () => inquiries.find((i) => i.id === activeInquiryId) ?? null,
     [inquiries, activeInquiryId]
   );
 
+  const activeTotal = tab === 'inquiries' ? inquiriesTotal : reportsTotal;
+  const totalPages = Math.max(1, Math.ceil(activeTotal / pageSize));
+  const from = (page - 1) * pageSize;
+
+  function navigate(nextTab: 'inquiries' | 'reports', nextPage: number) {
+    const params = new URLSearchParams();
+    params.set('tab', nextTab);
+    params.set('page', String(nextPage));
+    router.push(`/admin/contact?${params.toString()}`);
+  }
+
   async function setInquiryStatus(
     id: string,
     status: ContactInquiryRecord['status']
   ) {
     setFeedback(null);
+    setBusyId(id);
     const res = await updateInquiryStatusAction(id, status);
+    setBusyId(null);
     if (!res.ok) {
       setFeedback(res.error ?? 'Could not update inquiry.');
       return;
@@ -58,12 +95,34 @@ export function AdminContactInbox({
     setFeedback(`Inquiry marked as ${status}.`);
   }
 
+  async function handleDeleteInquiry(id: string) {
+    setFeedback(null);
+    setBusyId(id);
+    const res = await deleteInquiryAction(id);
+    setBusyId(null);
+    if (!res.ok) {
+      setFeedback(res.error ?? 'Could not delete inquiry.');
+      return;
+    }
+    setInquiries((prev) => {
+      const next = prev.filter((row) => row.id !== id);
+      if (activeInquiryId === id) {
+        setActiveInquiryId(next[0]?.id ?? null);
+      }
+      return next;
+    });
+    setFeedback('Inquiry deleted.');
+    router.refresh();
+  }
+
   async function setReportStatus(
     id: string,
     status: ContactReportRecord['status']
   ) {
     setFeedback(null);
+    setBusyId(id);
     const res = await updateReportStatusAction(id, status);
+    setBusyId(null);
     if (!res.ok) {
       setFeedback(res.error ?? 'Could not update report.');
       return;
@@ -74,6 +133,20 @@ export function AdminContactInbox({
     setFeedback(`Report marked as ${status}.`);
   }
 
+  async function handleDeleteReport(id: string) {
+    setFeedback(null);
+    setBusyId(id);
+    const res = await deleteReportAction(id);
+    setBusyId(null);
+    if (!res.ok) {
+      setFeedback(res.error ?? 'Could not delete report.');
+      return;
+    }
+    setReports((prev) => prev.filter((row) => row.id !== id));
+    setFeedback('Report deleted.');
+    router.refresh();
+  }
+
   return (
     <main className="clx-app-shell">
       <div className="clx-app-container">
@@ -82,9 +155,10 @@ export function AdminContactInbox({
             <Link href="/admin" className="clx-car-btn clx-car-btn-secondary">
               ← Admin Dashboard
             </Link>
-            <h1 className="clx-app-title">Contact & Reports</h1>
+            <h1 className="clx-app-title">Contact &amp; Reports</h1>
             <p className="clx-app-subtitle">
-              {inquiries.length} inquiries · {reports.length} form reports
+              {inquiriesTotal} inquiries · {reportsTotal} form reports · Page{' '}
+              {page} of {totalPages}
             </p>
           </div>
           {feedback && (
@@ -100,17 +174,17 @@ export function AdminContactInbox({
               type="button"
               className="clx-app-tab"
               data-active={tab === 'inquiries'}
-              onClick={() => setTab('inquiries')}
+              onClick={() => navigate('inquiries', 1)}
             >
-              Inquiries ({inquiries.length})
+              Inquiries ({inquiriesTotal})
             </button>
             <button
               type="button"
               className="clx-app-tab"
               data-active={tab === 'reports'}
-              onClick={() => setTab('reports')}
+              onClick={() => navigate('reports', 1)}
             >
-              Malicious Form Reports ({reports.length})
+              Malicious Form Reports ({reportsTotal})
             </button>
           </div>
         </div>
@@ -183,6 +257,7 @@ export function AdminContactInbox({
                               fontSize: 12,
                               minWidth: 112,
                             }}
+                            disabled={busyId === inq.id}
                             value={inq.status}
                             onChange={(e) =>
                               setInquiryStatus(
@@ -195,6 +270,20 @@ export function AdminContactInbox({
                             <option value="reviewing">Reviewing</option>
                             <option value="resolved">Resolved</option>
                           </select>
+                          <button
+                            type="button"
+                            className="clx-car-btn clx-car-btn-danger"
+                            style={{
+                              height: 32,
+                              marginLeft: 8,
+                              padding: '0 12px',
+                              fontSize: 12,
+                            }}
+                            disabled={busyId === inq.id}
+                            onClick={() => handleDeleteInquiry(inq.id)}
+                          >
+                            Delete
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -208,13 +297,53 @@ export function AdminContactInbox({
                             color: '#64748b',
                           }}
                         >
-                          No contact inquiries yet.
+                          No contact inquiries on this page.
                         </td>
                       </tr>
                     )}
                   </tbody>
                 </table>
               </div>
+
+              {totalPages > 1 && (
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '14px 20px',
+                    borderTop: '1px solid #e5e7eb',
+                  }}
+                >
+                  <span style={{ fontSize: 13, color: '#64748b' }}>
+                    Showing {from + 1}–
+                    {Math.min(from + inquiries.length, inquiriesTotal)} of{' '}
+                    {inquiriesTotal}
+                  </span>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {page > 1 && (
+                      <button
+                        type="button"
+                        className="clx-car-btn clx-car-btn-secondary"
+                        style={{ height: 32, padding: '0 14px', fontSize: 13 }}
+                        onClick={() => navigate('inquiries', page - 1)}
+                      >
+                        ← Prev
+                      </button>
+                    )}
+                    {page < totalPages && (
+                      <button
+                        type="button"
+                        className="clx-car-btn clx-car-btn-secondary"
+                        style={{ height: 32, padding: '0 14px', fontSize: 13 }}
+                        onClick={() => navigate('inquiries', page + 1)}
+                      >
+                        Next →
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {activeInquiry && (
@@ -309,7 +438,7 @@ export function AdminContactInbox({
                     <th>Details</th>
                     <th>Surface</th>
                     <th>Date</th>
-                    <th style={{ textAlign: 'right' }}>Status</th>
+                    <th style={{ textAlign: 'right' }}>Status &amp; Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -330,10 +459,11 @@ export function AdminContactInbox({
                       <td style={{ fontSize: 12, color: '#64748b' }}>
                         {new Date(rep.created_at).toLocaleDateString()}
                       </td>
-                      <td style={{ textAlign: 'right' }}>
+                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <select
                           className="clx-car-select"
                           style={{ height: 32, fontSize: 12, minWidth: 118 }}
+                          disabled={busyId === rep.id}
                           value={rep.status}
                           onChange={(e) =>
                             setReportStatus(
@@ -346,6 +476,20 @@ export function AdminContactInbox({
                           <option value="reviewed">Reviewed</option>
                           <option value="dismissed">Dismissed</option>
                         </select>
+                        <button
+                          type="button"
+                          className="clx-car-btn clx-car-btn-danger"
+                          style={{
+                            height: 32,
+                            marginLeft: 8,
+                            padding: '0 12px',
+                            fontSize: 12,
+                          }}
+                          disabled={busyId === rep.id}
+                          onClick={() => handleDeleteReport(rep.id)}
+                        >
+                          Delete
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -359,13 +503,53 @@ export function AdminContactInbox({
                           color: '#64748b',
                         }}
                       >
-                        No malicious form reports yet.
+                        No malicious form reports on this page.
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
             </div>
+
+            {totalPages > 1 && (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '14px 20px',
+                  borderTop: '1px solid #e5e7eb',
+                }}
+              >
+                <span style={{ fontSize: 13, color: '#64748b' }}>
+                  Showing {from + 1}–
+                  {Math.min(from + reports.length, reportsTotal)} of{' '}
+                  {reportsTotal}
+                </span>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  {page > 1 && (
+                    <button
+                      type="button"
+                      className="clx-car-btn clx-car-btn-secondary"
+                      style={{ height: 32, padding: '0 14px', fontSize: 13 }}
+                      onClick={() => navigate('reports', page - 1)}
+                    >
+                      ← Prev
+                    </button>
+                  )}
+                  {page < totalPages && (
+                    <button
+                      type="button"
+                      className="clx-car-btn clx-car-btn-secondary"
+                      style={{ height: 32, padding: '0 14px', fontSize: 13 }}
+                      onClick={() => navigate('reports', page + 1)}
+                    >
+                      Next →
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

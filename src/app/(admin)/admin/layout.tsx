@@ -20,6 +20,7 @@ const navItems = [
   { label: 'Glossary', href: '/admin/glossary' },
   { label: 'Changelog', href: '/admin/changelog' },
   { label: 'Careers', href: '/admin/careers' },
+  { label: 'Developer Blog', href: '/admin/developer-blog' },
   { label: 'Statements', href: '/admin/statements' },
   { label: 'Capabilities', href: '/admin/capabilities' },
   { label: 'Contact', href: '/admin/contact' },

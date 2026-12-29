@@ -9,6 +9,7 @@ const devNav = [
   { label: 'Events', href: '/developers/events' },
   { label: 'Developer Blog', href: '/developers/blog' },
   { label: 'Capabilities', href: '/developers/capabilities' },
+  { label: 'Support', href: '/developers/support' },
 ];
 
 export default async function DevelopersLayout({

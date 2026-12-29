@@ -5,7 +5,7 @@ import {
   CHANGELOG_CATEGORIES,
   formatChangelogDate,
   type ChangelogEntry,
-} from '@/lib/changelog';
+} from '@/lib/changelog-shared';
 import '@/app/(public)/changelog/changelog.css';
 
 interface Props {

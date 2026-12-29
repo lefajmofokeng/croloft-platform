@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   CHANGELOG_CATEGORIES,
   type ChangelogEntry,
-} from '@/lib/changelog';
+} from '@/lib/changelog-shared';
 import '@/app/(public)/changelog/changelog.css';
 
 interface Props {

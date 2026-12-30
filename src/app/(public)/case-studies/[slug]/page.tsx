@@ -2,7 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ShareBar } from '@/components/share-bar';
-import { getCaseStudyBySlug } from '@/lib/case-studies';
+import { RelatedCaseStudies } from '@/components/case-studies/related-case-studies';
+import {
+  getCaseStudyBySlug,
+  getRelatedCaseStudies,
+} from '@/lib/case-studies';
 import '@/components/product-news/product-news.css';
 
 export const revalidate = 300;
@@ -39,6 +43,14 @@ export default async function PublicCaseStudyDetailPage({ params }: Props) {
   const item = await getCaseStudyBySlug(slug, 'public');
   if (!item) notFound();
 
+  const relatedItems = await getRelatedCaseStudies({
+    caseStudyId: item.id,
+    category: item.category,
+    industry: item.industry,
+    surface: 'public',
+    limit: 4,
+  });
+
   return (
     <main className="clx-pn-wrap">
       <Link href="/case-studies" className="clx-pn-back">
@@ -69,6 +81,8 @@ export default async function PublicCaseStudyDetailPage({ params }: Props) {
       )}
 
       <article className="clx-pn-article">{item.body}</article>
+
+      <RelatedCaseStudies items={relatedItems} basePath="/case-studies" />
     </main>
   );
 }

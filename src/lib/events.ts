@@ -13,13 +13,21 @@ export interface EventItem {
   location: string | null;
   event_url: string | null;
   start_date: string; // YYYY-MM-DD
-  end_date: string;   // YYYY-MM-DD
+  end_date: string; // YYYY-MM-DD
   audience: EventAudience;
   cover_image_url: string | null;
   is_featured: boolean;
   is_published: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export interface PaginatedEvents {
+  items: EventItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 }
 
 export const EVENT_CATEGORIES = [
@@ -72,7 +80,9 @@ export async function getPublishedEvents(options: {
   category?: string;
   status?: string;
   q?: string;
-}): Promise<EventItem[]> {
+  page?: number;
+  pageSize?: number;
+}): Promise<PaginatedEvents> {
   const supabase = await createClient();
   const allowedAudiences =
     options.surface === 'developer'
@@ -81,9 +91,16 @@ export async function getPublishedEvents(options: {
         ? ['console', 'both']
         : ['public', 'both'];
 
+  const pageSize =
+    options.pageSize && options.pageSize > 0
+      ? Math.min(options.pageSize, 100)
+      : 12;
+  const requestedPage =
+    options.page && options.page > 0 ? Math.floor(options.page) : 1;
+
   let query = supabase
     .from('events')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('is_published', true)
     .in('audience', allowedAudiences)
     .order('is_featured', { ascending: false })
@@ -93,6 +110,17 @@ export async function getPublishedEvents(options: {
     query = query.eq('category', options.category);
   }
 
+  if (options.status && options.status !== 'all') {
+    const today = new Date().toISOString().slice(0, 10);
+    if (options.status === 'upcoming') {
+      query = query.gt('start_date', today);
+    } else if (options.status === 'ended') {
+      query = query.lt('end_date', today);
+    } else if (options.status === 'ongoing') {
+      query = query.lte('start_date', today).gte('end_date', today);
+    }
+  }
+
   if (options.q && options.q.trim()) {
     const term = options.q.trim().replace(/[%_,]/g, '');
     query = query.or(
@@ -100,21 +128,32 @@ export async function getPublishedEvents(options: {
     );
   }
 
-  const { data, error } = await query;
+  const from = (requestedPage - 1) * pageSize;
+  const to = from + pageSize - 1;
+  query = query.range(from, to);
+
+  const { data, error, count } = await query;
   if (error) {
     console.error('getPublishedEvents error:', error.message);
-    return [];
+    return {
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize,
+      totalPages: 1,
+    };
   }
 
-  const items = (data ?? []) as EventItem[];
+  const totalCount = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
-  if (options.status && options.status !== 'all') {
-    return items.filter(
-      (item) => getEventStatus(item.start_date, item.end_date) === options.status
-    );
-  }
-
-  return items;
+  return {
+    items: (data ?? []) as EventItem[],
+    totalCount,
+    page: requestedPage,
+    pageSize,
+    totalPages,
+  };
 }
 
 export async function getEventBySlug(

@@ -2,11 +2,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ShareBar } from '@/components/share-bar';
 import {
-  formatEventDateRange,
-  formatEventStatusLabel,
-  getEventBySlug,
-  getEventStatus,
-} from '@/lib/events';
+  formatDeveloperEventDateRange,
+  formatDeveloperEventStatusLabel,
+  getDeveloperEventBySlug,
+  getDeveloperEventStatus,
+} from '@/lib/developer-events';
 import '@/components/product-news/product-news.css';
 
 export const dynamic = 'force-dynamic';
@@ -17,10 +17,10 @@ interface Props {
 
 export default async function DeveloperEventDetailPage({ params }: Props) {
   const { slug } = await params;
-  const item = await getEventBySlug(slug, 'developer');
+  const item = await getDeveloperEventBySlug(slug);
   if (!item) notFound();
 
-  const status = getEventStatus(item.start_date, item.end_date);
+  const status = getDeveloperEventStatus(item.start_date, item.end_date);
   const statusColor =
     status === 'ongoing' ? '#059669' : status === 'upcoming' ? '#0091ff' : '#6b7280';
 
@@ -34,9 +34,11 @@ export default async function DeveloperEventDetailPage({ params }: Props) {
           <div className="clx-pn-meta">
             <span className="clx-pn-tag">{item.category}</span>
             <span style={{ fontWeight: 700, color: statusColor }}>
-              • {formatEventStatusLabel(status)}
+              • {formatDeveloperEventStatusLabel(status)}
             </span>
-            <span>{formatEventDateRange(item.start_date, item.end_date)}</span>
+            <span>
+              {formatDeveloperEventDateRange(item.start_date, item.end_date)}
+            </span>
             {item.location && <span>• {item.location}</span>}
           </div>
           <h1 className="clx-pn-title">{item.title}</h1>
@@ -54,11 +56,7 @@ export default async function DeveloperEventDetailPage({ params }: Props) {
         )}
       </header>
 
-      <ShareBar
-        title={item.title}
-        summary={item.summary}
-        sharePath={item.audience === 'public' || item.audience === 'both' ? `/events/${item.slug}` : undefined}
-      />
+      <ShareBar title={item.title} summary={item.summary} />
 
       {item.cover_image_url && (
         <div

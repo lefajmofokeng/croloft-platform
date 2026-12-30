@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import {
   DEVELOPER_BLOG_CATEGORIES,
@@ -13,6 +14,8 @@ interface Props {
   items: DeveloperBlogPost[];
   category: string;
   q: string;
+  currentPage?: number;
+  pagination?: ReactNode;
 }
 
 function formatDate(iso: string | null) {
@@ -63,12 +66,17 @@ export function DeveloperBlogFeed({
   items,
   category,
   q,
+  currentPage = 1,
+  pagination,
 }: Props) {
+  const showFeaturedSection = currentPage === 1;
   const featuredIds = new Set(
-    items
-      .filter((i) => i.is_featured)
-      .slice(0, 3)
-      .map((i) => i.id)
+    showFeaturedSection
+      ? items
+          .filter((i) => i.is_featured)
+          .slice(0, 3)
+          .map((i) => i.id)
+      : []
   );
   const featuredItems = items.filter((i) => featuredIds.has(i.id));
   const regularItems = items.filter((i) => !featuredIds.has(i.id));
@@ -139,6 +147,8 @@ export function DeveloperBlogFeed({
           )}
         </>
       )}
+
+      {pagination}
     </main>
   );
 }

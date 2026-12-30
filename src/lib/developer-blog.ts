@@ -19,6 +19,14 @@ export interface DeveloperBlogPost {
   updated_at: string;
 }
 
+export interface PaginatedDeveloperBlogPosts {
+  items: DeveloperBlogPost[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 export const DEVELOPER_BLOG_CATEGORIES = [
   'Engineering',
   'APIs & Webhooks',
@@ -44,14 +52,23 @@ export async function getPublishedDeveloperBlogPosts(options: {
   surface: 'public' | 'developer';
   category?: string;
   q?: string;
-}): Promise<DeveloperBlogPost[]> {
+  page?: number;
+  pageSize?: number;
+}): Promise<PaginatedDeveloperBlogPosts> {
   const supabase = await createClient();
   const allowedAudiences =
     options.surface === 'developer' ? ['developer', 'both'] : ['public', 'both'];
 
+  const pageSize =
+    options.pageSize && options.pageSize > 0
+      ? Math.min(options.pageSize, 100)
+      : 12;
+  const requestedPage =
+    options.page && options.page > 0 ? Math.floor(options.page) : 1;
+
   let query = supabase
     .from('developer_blog_posts')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('is_published', true)
     .in('audience', allowedAudiences)
     .order('is_featured', { ascending: false })
@@ -68,12 +85,68 @@ export async function getPublishedDeveloperBlogPosts(options: {
     );
   }
 
-  const { data, error } = await query;
+  const from = (requestedPage - 1) * pageSize;
+  const to = from + pageSize - 1;
+  query = query.range(from, to);
+
+  const { data, error, count } = await query;
   if (error) {
     console.error('getPublishedDeveloperBlogPosts error:', error.message);
+    return {
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize,
+      totalPages: 1,
+    };
+  }
+
+  const totalCount = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+
+  return {
+    items: (data ?? []) as DeveloperBlogPost[],
+    totalCount,
+    page: requestedPage,
+    pageSize,
+    totalPages,
+  };
+}
+
+export async function getRelatedDeveloperBlogPosts(options: {
+  postId: string;
+  category: string;
+  surface: 'public' | 'developer';
+  limit?: number;
+}): Promise<DeveloperBlogPost[]> {
+  const supabase = await createClient();
+  const allowedAudiences =
+    options.surface === 'developer' ? ['developer', 'both'] : ['public', 'both'];
+  const limit = options.limit ?? 4;
+
+  const { data, error } = await supabase
+    .from('developer_blog_posts')
+    .select('*')
+    .eq('is_published', true)
+    .in('audience', allowedAudiences)
+    .neq('id', options.postId)
+    .order('published_at', { ascending: false, nullsFirst: false })
+    .limit(24);
+
+  if (error) {
+    console.error('getRelatedDeveloperBlogPosts error:', error.message);
     return [];
   }
-  return (data ?? []) as DeveloperBlogPost[];
+
+  const candidates = (data ?? []) as DeveloperBlogPost[];
+  const sameCategory = candidates.filter(
+    (post) => post.category === options.category
+  );
+  const others = candidates.filter(
+    (post) => post.category !== options.category
+  );
+
+  return [...sameCategory, ...others].slice(0, limit);
 }
 
 export async function getDeveloperBlogPostBySlug(

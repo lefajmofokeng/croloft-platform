@@ -1,17 +1,20 @@
 import Link from 'next/link';
 import { getPublishedChangelogEntries } from '@/lib/changelog';
-import { getPublishedEvents, getEventStatus } from '@/lib/events';
+import {
+  getDeveloperEventStatus,
+  getPublishedDeveloperEvents,
+} from '@/lib/developer-events';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DevelopersDashboardPage() {
-  const [changelog, events] = await Promise.all([
+  const [changelog, developerEvents] = await Promise.all([
     getPublishedChangelogEntries({ surface: 'developer' }),
-    getPublishedEvents({ surface: 'developer' }),
+    getPublishedDeveloperEvents({ page: 1, pageSize: 100 }),
   ]);
 
-  const activeEvents = events.filter(
-    (e) => getEventStatus(e.start_date, e.end_date) !== 'ended'
+  const activeEvents = developerEvents.items.filter(
+    (e) => getDeveloperEventStatus(e.start_date, e.end_date) !== 'ended'
   ).length;
   const latestVersion = changelog[0]?.version_tag ?? '—';
 

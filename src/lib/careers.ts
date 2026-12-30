@@ -16,15 +16,34 @@ export {
   type isApplicationWindowOpen,
 } from './careers-shared';
 
+export interface PaginatedCareerJobs {
+  items: CareerJob[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 export async function getPublishedJobs(filters?: {
+  q?: string;
   title?: string;
   department?: string;
   location?: string;
-}): Promise<CareerJob[]> {
+  page?: number;
+  pageSize?: number;
+}): Promise<PaginatedCareerJobs> {
   const supabase = await createClient();
+
+  const pageSize =
+    filters?.pageSize && filters.pageSize > 0
+      ? Math.min(filters.pageSize, 100)
+      : 6;
+  const requestedPage =
+    filters?.page && filters.page > 0 ? Math.floor(filters.page) : 1;
+
   let query = supabase
     .from('career_jobs')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('is_published', true)
     .order('created_at', { ascending: false });
 
@@ -32,23 +51,49 @@ export async function getPublishedJobs(filters?: {
     query = query.eq('department', filters.department);
   }
 
-  const { data, error } = await query;
-  if (error) {
-    console.error('getPublishedJobs error:', error.message);
-    return [];
+  const titleQ = (filters?.q ?? filters?.title ?? '')
+    .trim()
+    .replace(/[%_,]/g, '');
+  if (titleQ) {
+    query = query.ilike('title', `%${titleQ}%`);
   }
 
-  const titleQ = (filters?.title ?? '').trim().toLowerCase();
-  const locQ = (filters?.location ?? '').trim().toLowerCase();
+  const locQ = (filters?.location ?? '').trim().replace(/[%_,]/g, '');
+  if (locQ) {
+    query = query.ilike('location', `%${locQ}%`);
+  }
 
-  return ((data ?? []) as CareerJob[]).filter((job) => {
-    const titleOk = !titleQ || job.title.toLowerCase().includes(titleQ);
-    const locOk = !locQ || job.location.toLowerCase().includes(locQ);
-    return titleOk && locOk;
-  });
+  const from = (requestedPage - 1) * pageSize;
+  const to = from + pageSize - 1;
+  query = query.range(from, to);
+
+  const { data, error, count } = await query;
+  if (error) {
+    console.error('getPublishedJobs error:', error.message);
+    return {
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize,
+      totalPages: 1,
+    };
+  }
+
+  const totalCount = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+
+  return {
+    items: (data ?? []) as CareerJob[],
+    totalCount,
+    page: requestedPage,
+    pageSize,
+    totalPages,
+  };
 }
 
-export async function getPublishedJobBySlug(slug: string): Promise<CareerJob | null> {
+export async function getPublishedJobBySlug(
+  slug: string
+): Promise<CareerJob | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('career_jobs')

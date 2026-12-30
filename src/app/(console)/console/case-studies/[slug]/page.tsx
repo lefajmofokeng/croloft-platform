@@ -1,7 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ShareBar } from '@/components/share-bar';
-import { getCaseStudyBySlug } from '@/lib/case-studies';
+import { RelatedCaseStudies } from '@/components/case-studies/related-case-studies';
+import {
+  getCaseStudyBySlug,
+  getRelatedCaseStudies,
+} from '@/lib/case-studies';
 import '@/components/product-news/product-news.css';
 
 export const dynamic = 'force-dynamic';
@@ -14,6 +18,14 @@ export default async function ConsoleCaseStudyDetailPage({ params }: Props) {
   const { slug } = await params;
   const item = await getCaseStudyBySlug(slug, 'console');
   if (!item) notFound();
+
+  const relatedItems = await getRelatedCaseStudies({
+    caseStudyId: item.id,
+    category: item.category,
+    industry: item.industry,
+    surface: 'console',
+    limit: 4,
+  });
 
   return (
     <main className="clx-pn-wrap">
@@ -37,7 +49,7 @@ export default async function ConsoleCaseStudyDetailPage({ params }: Props) {
         title={item.title}
         summary={item.summary}
         sharePath={item.audience !== 'console' ? `/case-studies/${item.slug}` : undefined}
-       />
+      />
 
       {item.cover_image_url && (
         <div
@@ -49,6 +61,8 @@ export default async function ConsoleCaseStudyDetailPage({ params }: Props) {
       )}
 
       <article className="clx-pn-article">{item.body}</article>
+
+      <RelatedCaseStudies items={relatedItems} basePath="/console/case-studies" />
     </main>
   );
 }

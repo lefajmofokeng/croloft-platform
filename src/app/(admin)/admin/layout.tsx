@@ -21,6 +21,7 @@ const navItems = [
   { label: 'Changelog', href: '/admin/changelog' },
   { label: 'Careers', href: '/admin/careers' },
   { label: 'Developer Blog', href: '/admin/developer-blog' },
+  { label: 'Developer Events', href: '/admin/developers/events' },
   { label: 'Statements', href: '/admin/statements' },
   { label: 'Capabilities', href: '/admin/capabilities' },
   { label: 'Contact', href: '/admin/contact' },

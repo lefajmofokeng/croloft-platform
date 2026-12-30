@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   CAREER_DEPARTMENTS,
@@ -11,16 +11,25 @@ import '@/app/(public)/careers/careers.css';
 
 interface Props {
   jobs: CareerJob[];
+  totalCount?: number;
+  initialQuery?: string;
+  initialDepartment?: string;
+  initialLocation?: string;
+  pagination?: ReactNode;
 }
 
-const JOBS_PER_PAGE = 6;
-
-export function CareersBoard({ jobs }: Props) {
+export function CareersBoard({
+  jobs,
+  totalCount,
+  initialQuery = '',
+  initialDepartment = 'all',
+  initialLocation = '',
+  pagination,
+}: Props) {
   const [activeTab, setActiveTab] = useState(0);
-  const [titleQuery, setTitleQuery] = useState('');
-  const [department, setDepartment] = useState('all');
-  const [locationQuery, setLocationQuery] = useState('');
-  const [page, setPage] = useState(1);
+  const [titleQuery, setTitleQuery] = useState(initialQuery);
+  const [department, setDepartment] = useState(initialDepartment);
+  const [locationQuery, setLocationQuery] = useState(initialLocation);
 
   const deptCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -41,12 +50,7 @@ export function CareersBoard({ jobs }: Props) {
     });
   }, [jobs, titleQuery, department, locationQuery]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / JOBS_PER_PAGE));
-  const safePage = Math.min(page, totalPages);
-  const visibleJobs = filtered.slice(
-    (safePage - 1) * JOBS_PER_PAGE,
-    safePage * JOBS_PER_PAGE
-  );
+  const displayCount = totalCount ?? filtered.length;
 
   return (
     <div className="clx-car-page">
@@ -150,21 +154,19 @@ export function CareersBoard({ jobs }: Props) {
         <div className="clx-car-container">
           <h2 className="clx-car-vision-heading">Join the Team.</h2>
 
-          <div className="clx-car-filters">
+          <form method="GET" className="clx-car-filters">
             <div>
               <label htmlFor="car-title" className="clx-car-label">
                 Job Title
               </label>
               <input
                 id="car-title"
+                name="q"
                 type="search"
                 className="clx-car-input"
                 placeholder="e.g., Frontend Engineer"
                 value={titleQuery}
-                onChange={(e) => {
-                  setTitleQuery(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setTitleQuery(e.target.value)}
               />
             </div>
 
@@ -174,14 +176,12 @@ export function CareersBoard({ jobs }: Props) {
               </label>
               <select
                 id="car-dept"
+                name="department"
                 className="clx-car-select"
                 value={department}
-                onChange={(e) => {
-                  setDepartment(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setDepartment(e.target.value)}
               >
-                <option value="all">All Departments ({jobs.length})</option>
+                <option value="all">All Departments</option>
                 {CAREER_DEPARTMENTS.map((dept) => (
                   <option key={dept} value={dept}>
                     {dept} ({deptCounts.get(dept) ?? 0})
@@ -196,26 +196,24 @@ export function CareersBoard({ jobs }: Props) {
               </label>
               <input
                 id="car-loc"
+                name="location"
                 type="search"
                 className="clx-car-input"
                 placeholder="e.g., Phuthaditjhaba"
                 value={locationQuery}
-                onChange={(e) => {
-                  setLocationQuery(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setLocationQuery(e.target.value)}
               />
             </div>
-          </div>
+          </form>
 
           <div className="clx-car-count">
-            Showing {filtered.length} open {filtered.length === 1 ? 'role' : 'roles'}
+            Showing {displayCount} open {displayCount === 1 ? 'role' : 'roles'}
           </div>
 
-          {visibleJobs.length === 0 ? (
+          {filtered.length === 0 ? (
             <p className="clx-car-count">No matching roles right now.</p>
           ) : (
-            visibleJobs.map((job) => (
+            filtered.map((job) => (
               <Link
                 key={job.id}
                 href={`/careers/${job.slug}`}
@@ -232,21 +230,7 @@ export function CareersBoard({ jobs }: Props) {
             ))
           )}
 
-          {totalPages > 1 && (
-            <div className="clx-car-pagination">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
-                <button
-                  key={num}
-                  type="button"
-                  data-active={safePage === num}
-                  className="clx-car-page-btn"
-                  onClick={() => setPage(num)}
-                >
-                  {num}
-                </button>
-              ))}
-            </div>
-          )}
+          {pagination}
         </div>
       </section>
     </div>

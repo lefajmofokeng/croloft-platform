@@ -1,63 +1,51 @@
-import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { ShareBar } from '@/components/share-bar';
-import { getDeveloperBlogPostBySlug } from '@/lib/developer-blog';
-import '@/components/product-news/product-news.css';
+import { DeveloperBlogFeed } from '@/components/developer-blog/developer-blog-feed';
+import { Pagination } from '@/components/pagination/pagination';
+import { getPublishedDeveloperBlogPosts } from '@/lib/developer-blog';
+import { parsePageParam } from '@/lib/pagination';
 
 export const dynamic = 'force-dynamic';
 
+const PAGE_SIZE = 12;
+
 interface Props {
-  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ category?: string; q?: string; page?: string }>;
 }
 
-export default async function DeveloperConsoleBlogDetailPage({ params }: Props) {
-  const { slug } = await params;
-  const item = await getDeveloperBlogPostBySlug(slug, 'developer');
-  if (!item) notFound();
+export default async function DeveloperConsoleBlogPage({ searchParams }: Props) {
+  const { category = 'all', q = '', page } = await searchParams;
+  const currentPage = parsePageParam(page);
+
+  const { items, totalCount } = await getPublishedDeveloperBlogPosts({
+    surface: 'developer',
+    category,
+    q,
+    page: currentPage,
+    pageSize: PAGE_SIZE,
+  });
+
+  const extraParams: Record<string, string | undefined> = {};
+  if (category && category !== 'all') extraParams.category = category;
+  if (q.trim()) extraParams.q = q.trim();
 
   return (
-    <main className="clx-pn-wrap">
-      <Link href="/developers/blog" className="clx-pn-back">
-        ← Back to Developer Blog
-      </Link>
-      <header className="clx-pn-header">
-        <div>
-          <div className="clx-pn-meta">
-            <span className="clx-pn-tag">{item.category}</span>
-            <span>By {item.author_name}</span>
-            {item.published_at && (
-              <span>
-                {new Date(item.published_at).toLocaleDateString('en-ZA', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric',
-                })}
-              </span>
-            )}
-          </div>
-          <h1 className="clx-pn-title">{item.title}</h1>
-          <p className="clx-pn-subtitle">{item.summary}</p>
-        </div>
-      </header>
-
-      <ShareBar
-        title={item.title}
-        summary={item.summary}
-        sharePath={
-          item.audience !== 'developer' ? `/developer-blog/${item.slug}` : undefined
-        }
-      />
-
-      {item.cover_image_url && (
-        <div
-          className="clx-pn-media"
-          style={{ marginTop: 20, borderRadius: 6, border: '1px solid #dde3ec' }}
-        >
-          <img src={item.cover_image_url} alt={item.title} />
-        </div>
-      )}
-
-      <article className="clx-pn-article">{item.body}</article>
-    </main>
+    <DeveloperBlogFeed
+      eyebrow="Developer Console"
+      title="Developer Blog"
+      subtitle="Technical writeups, SDK notes, and architecture posts for developers."
+      basePath="/developers/blog"
+      items={items}
+      category={category}
+      q={q}
+      currentPage={currentPage}
+      pagination={
+        <Pagination
+          basePath="/developers/blog"
+          currentPage={currentPage}
+          totalItems={totalCount}
+          pageSize={PAGE_SIZE}
+          extraParams={extraParams}
+        />
+      }
+    />
   );
 }

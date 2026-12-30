@@ -1,12 +1,49 @@
 import Link from 'next/link';
-import { getAllDeveloperBlogAdmin } from '@/lib/developer-blog';
+import { Pagination } from '@/components/pagination/pagination';
+import {
+  DEVELOPER_BLOG_CATEGORIES,
+  getAllDeveloperBlogAdminPaginated,
+} from '@/lib/developer-blog';
+import { parsePageParam } from '@/lib/pagination';
 import { deleteDeveloperBlogAction } from './actions';
 import '@/components/product-news/product-news.css';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminDeveloperBlogPage() {
-  const items = await getAllDeveloperBlogAdmin();
+const PAGE_SIZE = 20;
+
+interface Props {
+  searchParams: Promise<{
+    q?: string;
+    category?: string;
+    status?: string;
+    page?: string;
+  }>;
+}
+
+export default async function AdminDeveloperBlogPage({ searchParams }: Props) {
+  const {
+    q = '',
+    category = 'all',
+    status = 'all',
+    page,
+  } = await searchParams;
+  const currentPage = parsePageParam(page);
+  const normalizedStatus =
+    status === 'published' || status === 'draft' ? status : 'all';
+
+  const { items, totalCount } = await getAllDeveloperBlogAdminPaginated({
+    q,
+    category,
+    status: normalizedStatus,
+    page: currentPage,
+    pageSize: PAGE_SIZE,
+  });
+
+  const extraParams: Record<string, string | undefined> = {};
+  if (q.trim()) extraParams.q = q.trim();
+  if (category && category !== 'all') extraParams.category = category;
+  if (normalizedStatus !== 'all') extraParams.status = normalizedStatus;
 
   return (
     <main className="clx-pn-wrap">
@@ -23,6 +60,43 @@ export default async function AdminDeveloperBlogPage() {
         </Link>
       </header>
 
+      <form className="clx-pn-controls" method="GET">
+        <input
+          type="search"
+          name="q"
+          defaultValue={q}
+          placeholder="Search title, writer, or summary..."
+          className="clx-pn-input"
+          aria-label="Search admin developer blog posts"
+        />
+        <select
+          name="category"
+          defaultValue={category}
+          className="clx-pn-select"
+          aria-label="Filter by category"
+        >
+          <option value="all">All categories</option>
+          {DEVELOPER_BLOG_CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>
+              {cat}
+            </option>
+          ))}
+        </select>
+        <select
+          name="status"
+          defaultValue={normalizedStatus}
+          className="clx-pn-select"
+          aria-label="Filter by status"
+        >
+          <option value="all">All statuses</option>
+          <option value="published">Published</option>
+          <option value="draft">Draft</option>
+        </select>
+        <button type="submit" className="clx-pn-btn">
+          Apply
+        </button>
+      </form>
+
       <div className="clx-pn-table-wrap">
         <table className="clx-pn-table">
           <thead>
@@ -38,7 +112,7 @@ export default async function AdminDeveloperBlogPage() {
           <tbody>
             {items.length === 0 ? (
               <tr>
-                <td colSpan={6}>No developer blog posts yet.</td>
+                <td colSpan={6}>No developer blog posts match that filter.</td>
               </tr>
             ) : (
               items.map((item) => (
@@ -69,6 +143,14 @@ export default async function AdminDeveloperBlogPage() {
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        basePath="/admin/developer-blog"
+        currentPage={currentPage}
+        totalItems={totalCount}
+        pageSize={PAGE_SIZE}
+        extraParams={extraParams}
+      />
     </main>
   );
 }

@@ -202,3 +202,69 @@ export async function getDeveloperBlogByIdAdmin(
   }
   return (data as DeveloperBlogPost) ?? null;
 }
+
+export async function getAllDeveloperBlogAdminPaginated(options?: {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+  category?: string;
+  status?: 'all' | 'published' | 'draft';
+}): Promise<PaginatedDeveloperBlogPosts> {
+  const supabase = await createClient();
+
+  const pageSize =
+    options?.pageSize && options.pageSize > 0
+      ? Math.min(options.pageSize, 100)
+      : 20;
+  const requestedPage =
+    options?.page && options.page > 0 ? Math.floor(options.page) : 1;
+
+  let query = supabase
+    .from('developer_blog_posts')
+    .select('*', { count: 'exact' })
+    .order('updated_at', { ascending: false });
+
+  if (options?.category && options.category !== 'all') {
+    query = query.eq('category', options.category);
+  }
+
+  if (options?.status === 'published') {
+    query = query.eq('is_published', true);
+  } else if (options?.status === 'draft') {
+    query = query.eq('is_published', false);
+  }
+
+  if (options?.q && options.q.trim()) {
+    const term = options.q.trim().replace(/[%_,]/g, '');
+    query = query.or(
+      `title.ilike.%${term}%,author_name.ilike.%${term}%,summary.ilike.%${term}%`
+    );
+  }
+
+  const from = (requestedPage - 1) * pageSize;
+  const to = from + pageSize - 1;
+  query = query.range(from, to);
+
+  const { data, error, count } = await query;
+  if (error) {
+    console.error('getAllDeveloperBlogAdminPaginated error:', error.message);
+    return {
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize,
+      totalPages: 1,
+    };
+  }
+
+  const totalCount = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+
+  return {
+    items: (data ?? []) as DeveloperBlogPost[],
+    totalCount,
+    page: requestedPage,
+    pageSize,
+    totalPages,
+  };
+}

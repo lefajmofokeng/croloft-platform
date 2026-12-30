@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getLearnArticleBySlug } from '@/lib/learn-articles';
+import {
+  getLearnArticleBySlug,
+  getRelatedLearnArticles,
+} from '@/lib/learn-articles';
+import { RelatedLearnArticles } from '@/components/learn/related-learn-articles';
 import '@/components/product-news/product-news.css';
 import { ShareBar } from '@/components/share-bar';
 
@@ -38,6 +42,13 @@ export default async function PublicLearnDetailPage({ params }: Props) {
   const { slug } = await params;
   const item = await getLearnArticleBySlug(slug, 'public');
   if (!item) notFound();
+
+  const relatedArticles = await getRelatedLearnArticles({
+    articleId: item.id,
+    category: item.category,
+    surface: 'public',
+    limit: 4,
+  });
 
   return (
     <main className="clx-pn-wrap">
@@ -76,6 +87,8 @@ export default async function PublicLearnDetailPage({ params }: Props) {
       )}
 
       <article className="clx-pn-article">{item.body}</article>
+
+      <RelatedLearnArticles articles={relatedArticles} basePath="/learn" />
     </main>
   );
 }

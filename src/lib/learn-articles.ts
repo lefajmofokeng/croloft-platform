@@ -47,18 +47,35 @@ export function slugifyTitle(input: string): string {
     .replace(/-+/g, '-');
 }
 
+export interface PaginatedLearnArticles {
+  items: LearnArticleItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 export async function getPublishedLearnArticles(options: {
   surface: 'public' | 'console';
   category?: string;
   q?: string;
-}): Promise<LearnArticleItem[]> {
+  page?: number;
+  pageSize?: number;
+}): Promise<PaginatedLearnArticles> {
   const supabase = await createClient();
   const allowedAudiences =
     options.surface === 'console' ? ['console', 'both'] : ['public', 'both'];
 
+  const pageSize =
+    options.pageSize && options.pageSize > 0
+      ? Math.min(options.pageSize, 100)
+      : 12;
+  const requestedPage =
+    options.page && options.page > 0 ? Math.floor(options.page) : 1;
+
   let query = supabase
     .from('learn_articles')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('is_published', true)
     .in('audience', allowedAudiences)
     .order('is_featured', { ascending: false })
@@ -75,14 +92,33 @@ export async function getPublishedLearnArticles(options: {
     );
   }
 
-  const { data, error } = await query;
+  const from = (requestedPage - 1) * pageSize;
+  const to = from + pageSize - 1;
+  query = query.range(from, to);
+
+  const { data, error, count } = await query;
   if (error) {
     console.error('getPublishedLearnArticles error:', error.message);
-    return [];
+    return {
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize,
+      totalPages: 1,
+    };
   }
-  return (data ?? []) as LearnArticleItem[];
-}
 
+  const totalCount = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+
+  return {
+    items: (data ?? []) as LearnArticleItem[],
+    totalCount,
+    page: requestedPage,
+    pageSize,
+    totalPages,
+  };
+}
 export async function getLearnArticleBySlug(
   slug: string,
   surface: 'public' | 'console'
@@ -104,6 +140,42 @@ export async function getLearnArticleBySlug(
     return null;
   }
   return (data as LearnArticleItem) ?? null;
+}
+
+export async function getRelatedLearnArticles(options: {
+  articleId: string;
+  category: string;
+  surface: 'public' | 'console';
+  limit?: number;
+}): Promise<LearnArticleItem[]> {
+  const supabase = await createClient();
+  const allowedAudiences =
+    options.surface === 'console' ? ['console', 'both'] : ['public', 'both'];
+  const limit = options.limit ?? 4;
+
+  const { data, error } = await supabase
+    .from('learn_articles')
+    .select('*')
+    .eq('is_published', true)
+    .in('audience', allowedAudiences)
+    .neq('id', options.articleId)
+    .order('published_at', { ascending: false, nullsFirst: false })
+    .limit(24);
+
+  if (error) {
+    console.error('getRelatedLearnArticles error:', error.message);
+    return [];
+  }
+
+  const candidates = (data ?? []) as LearnArticleItem[];
+  const sameCategory = candidates.filter(
+    (item) => item.category === options.category
+  );
+  const otherArticles = candidates.filter(
+    (item) => item.category !== options.category
+  );
+
+  return [...sameCategory, ...otherArticles].slice(0, limit);
 }
 
 export async function getAllLearnArticlesAdmin(): Promise<LearnArticleItem[]> {

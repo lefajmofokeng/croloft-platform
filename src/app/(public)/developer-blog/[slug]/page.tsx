@@ -2,7 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ShareBar } from '@/components/share-bar';
-import { getDeveloperBlogPostBySlug } from '@/lib/developer-blog';
+import { RelatedDeveloperBlogPosts } from '@/components/developer-blog/related-developer-blog-posts';
+import {
+  getDeveloperBlogPostBySlug,
+  getRelatedDeveloperBlogPosts,
+} from '@/lib/developer-blog';
 import '@/components/product-news/product-news.css';
 
 export const revalidate = 300;
@@ -38,6 +42,13 @@ export default async function PublicDeveloperBlogDetailPage({ params }: Props) {
   const { slug } = await params;
   const item = await getDeveloperBlogPostBySlug(slug, 'public');
   if (!item) notFound();
+
+  const relatedPosts = await getRelatedDeveloperBlogPosts({
+    postId: item.id,
+    category: item.category,
+    surface: 'public',
+    limit: 4,
+  });
 
   return (
     <main className="clx-pn-wrap">
@@ -76,6 +87,11 @@ export default async function PublicDeveloperBlogDetailPage({ params }: Props) {
       )}
 
       <article className="clx-pn-article">{item.body}</article>
+
+      <RelatedDeveloperBlogPosts
+        posts={relatedPosts}
+        basePath="/developer-blog"
+      />
     </main>
   );
 }

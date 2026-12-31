@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CHANGELOG_CATEGORIES,
   formatChangelogDate,
@@ -12,7 +12,11 @@ interface Props {
   eyebrow: string;
   title: string;
   subtitle: string;
+  surface: 'public' | 'console' | 'developer';
   entries: ChangelogEntry[];
+  totalCount: number;
+  initialHasMore: boolean;
+  pageSize?: number;
   category: string;
   q: string;
 }
@@ -77,10 +81,71 @@ export function ChangelogList({
   eyebrow,
   title,
   subtitle,
+  surface,
   entries,
+  totalCount,
+  initialHasMore,
+  pageSize = 15,
   category,
   q,
 }: Props) {
+  const [items, setItems] = useState<ChangelogEntry[]>(entries);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setItems(entries);
+    setHasMore(initialHasMore);
+    setErrorMsg(null);
+  }, [entries, initialHasMore, category, q, surface]);
+
+  async function handleShowMore() {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    setErrorMsg(null);
+
+    try {
+      const params = new URLSearchParams({
+        surface,
+        category,
+        q,
+        offset: String(items.length),
+        limit: String(pageSize),
+      });
+
+      const res = await fetch(`/api/changelog?${params.toString()}`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        throw new Error('Could not load more changelog entries.');
+      }
+
+      const data = (await res.json()) as {
+        items?: ChangelogEntry[];
+        hasMore?: boolean;
+      };
+
+      const nextItems = Array.isArray(data.items) ? data.items : [];
+      setItems((prev) => {
+        const seen = new Set(prev.map((row) => row.id));
+        const deduped = nextItems.filter((row) => !seen.has(row.id));
+        return [...prev, ...deduped];
+      });
+      setHasMore(Boolean(data.hasMore) && nextItems.length > 0);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Failed to load more changelog entries.'
+      );
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  const remaining = Math.max(0, totalCount - items.length);
+
   return (
     <main className="clx-cl-wrap">
       <header className="clx-cl-header">
@@ -118,14 +183,48 @@ export function ChangelogList({
         </button>
       </form>
 
-      {entries.length === 0 ? (
-        <p className="clx-cl-subtitle">No published changelog entries match that filter.</p>
+      {items.length === 0 ? (
+        <p className="clx-cl-subtitle">
+          No published changelog entries match that filter.
+        </p>
       ) : (
-        <section className="clx-cl-list" aria-label="Changelog entries">
-          {entries.map((entry) => (
-            <ChangelogRow key={entry.id} entry={entry} />
-          ))}
-        </section>
+        <>
+          <section className="clx-cl-list" aria-label="Changelog entries">
+            {items.map((entry) => (
+              <ChangelogRow key={entry.id} entry={entry} />
+            ))}
+          </section>
+
+          <div
+            style={{
+              marginTop: 24,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            {hasMore && (
+              <button
+                type="button"
+                onClick={handleShowMore}
+                disabled={loadingMore}
+                className="clx-cl-btn"
+              >
+                {loadingMore
+                  ? 'Loading...'
+                  : remaining > 0
+                    ? `Show more (${remaining} left)`
+                    : 'Show more'}
+              </button>
+            )}
+            {errorMsg && (
+              <p className="clx-cl-subtitle" role="alert">
+                {errorMsg}
+              </p>
+            )}
+          </div>
+        </>
       )}
     </main>
   );

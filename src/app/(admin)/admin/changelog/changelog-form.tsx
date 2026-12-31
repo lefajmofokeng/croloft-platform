@@ -65,8 +65,26 @@ export function ChangelogForm({ initial, action, submitLabel }: Props) {
     why_it_matters: Boolean(initial?.why_it_matters),
   }));
 
+  const [clearedSections, setClearedSections] = useState<Record<SectionKey, boolean>>({
+    new_features: false,
+    improvements: false,
+    bug_fixes: false,
+    whats_new: false,
+    what_changed: false,
+    who_it_affected: false,
+    why_it_matters: false,
+  });
+
   function toggleSection(key: SectionKey) {
-    setEnabledSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  setEnabledSections((prev) => {
+    const nextEnabled = !prev[key];
+      if (!nextEnabled && initial?.[key]) {
+        setClearedSections((cleared) => ({ ...cleared, [key]: true }));
+      } else if (nextEnabled) {
+        setClearedSections((cleared) => ({ ...cleared, [key]: false }));
+      }
+      return { ...prev, [key]: nextEnabled };
+    });
   }
 
   return (
@@ -196,9 +214,16 @@ export function ChangelogForm({ initial, action, submitLabel }: Props) {
               placeholder={sec.placeholder}
             />
           </div>
-        ) : (
-          <input key={sec.key} type="hidden" name={sec.key} value="" />
-        )
+        ) : clearedSections[sec.key] ? (
+              <input key={sec.key} type="hidden" name={sec.key} value="" />
+            ) : initial?.[sec.key] ? (
+              <input
+                key={sec.key}
+                type="hidden"
+                name={sec.key}
+                value={initial[sec.key] ?? ''}
+              />
+            ) : null
       )}
 
       <label className="clx-cl-checkbox">

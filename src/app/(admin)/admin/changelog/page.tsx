@@ -1,15 +1,37 @@
 import Link from 'next/link';
+import { Pagination } from '@/components/pagination/pagination';
 import {
   formatChangelogDate,
-  getAllChangelogAdmin,
+  getAllChangelogAdminPaginated,
 } from '@/lib/changelog';
+import { parsePageParam } from '@/lib/pagination';
 import { deleteChangelogAction } from './actions';
 import '@/app/(public)/changelog/changelog.css';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminChangelogPage() {
-  const entries = await getAllChangelogAdmin();
+const PAGE_SIZE = 20;
+
+interface Props {
+  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
+}
+
+export default async function AdminChangelogPage({ searchParams }: Props) {
+  const { q = '', status = 'all', page } = await searchParams;
+  const currentPage = parsePageParam(page);
+  const normalizedStatus =
+    status === 'published' || status === 'draft' ? status : 'all';
+
+  const { items, totalCount } = await getAllChangelogAdminPaginated({
+    q,
+    status: normalizedStatus,
+    page: currentPage,
+    pageSize: PAGE_SIZE,
+  });
+
+  const extraParams: Record<string, string | undefined> = {};
+  if (q.trim()) extraParams.q = q.trim();
+  if (normalizedStatus !== 'all') extraParams.status = normalizedStatus;
 
   return (
     <main className="clx-cl-wrap">
@@ -18,13 +40,37 @@ export default async function AdminChangelogPage() {
           <p className="clx-cl-eyebrow">Admin CMS</p>
           <h1 className="clx-cl-title">Changelog</h1>
           <p className="clx-cl-subtitle">
-            Manage release entries across the public website and client console.
+            Manage release entries across the public website, client console, and developer console.
           </p>
         </div>
         <Link href="/admin/changelog/new" className="clx-cl-btn">
           + New Entry
         </Link>
       </header>
+
+      <form className="clx-cl-controls" method="GET">
+        <input
+          type="search"
+          name="q"
+          defaultValue={q}
+          placeholder="Search version or title..."
+          className="clx-cl-input"
+          aria-label="Search admin changelog"
+        />
+        <select
+          name="status"
+          defaultValue={normalizedStatus}
+          className="clx-cl-select"
+          aria-label="Filter by status"
+        >
+          <option value="all">All statuses</option>
+          <option value="published">Published</option>
+          <option value="draft">Draft</option>
+        </select>
+        <button type="submit" className="clx-cl-btn">
+          Apply
+        </button>
+      </form>
 
       <div className="clx-cl-table-wrap">
         <table className="clx-cl-table">
@@ -39,12 +85,12 @@ export default async function AdminChangelogPage() {
             </tr>
           </thead>
           <tbody>
-            {entries.length === 0 ? (
+            {items.length === 0 ? (
               <tr>
-                <td colSpan={6}>No changelog entries yet.</td>
+                <td colSpan={6}>No changelog entries match that filter.</td>
               </tr>
             ) : (
-              entries.map((entry) => (
+              items.map((entry) => (
                 <tr key={entry.id}>
                   <td>{formatChangelogDate(entry.release_date)}</td>
                   <td>{entry.version_tag}</td>
@@ -72,6 +118,14 @@ export default async function AdminChangelogPage() {
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        basePath="/admin/changelog"
+        currentPage={currentPage}
+        totalItems={totalCount}
+        pageSize={PAGE_SIZE}
+        extraParams={extraParams}
+      />
     </main>
   );
 }

@@ -9,14 +9,18 @@ export const dynamic = 'force-dynamic';
 
 export default async function DevelopersDashboardPage() {
   const [changelog, developerEvents] = await Promise.all([
-    getPublishedChangelogEntries({ surface: 'developer' }),
+    getPublishedChangelogEntries({
+      surface: 'developer',
+      offset: 0,
+      limit: 1,
+    }),
     getPublishedDeveloperEvents({ page: 1, pageSize: 100 }),
   ]);
 
   const activeEvents = developerEvents.items.filter(
     (e) => getDeveloperEventStatus(e.start_date, e.end_date) !== 'ended'
   ).length;
-  const latestVersion = changelog[0]?.version_tag ?? '—';
+  const latestVersion = changelog.items[0]?.version_tag ?? '—';
 
   return (
     <main>
@@ -32,7 +36,7 @@ export default async function DevelopersDashboardPage() {
         </div>
         <div className="clx-dev-kpi">
           <div className="clx-dev-kpi-label">Changelog Entries</div>
-          <div className="clx-dev-kpi-value">{changelog.length}</div>
+          <div className="clx-dev-kpi-value">{changelog.totalCount}</div>
         </div>
         <div className="clx-dev-kpi">
           <div className="clx-dev-kpi-label">Active / Upcoming Events</div>

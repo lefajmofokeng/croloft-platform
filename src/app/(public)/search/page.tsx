@@ -110,18 +110,19 @@ export default async function SearchPage({ searchParams }: Props) {
                 background: '#fff',
               }}
             >
-              {item.imageUrl ? (
-                <img
-                  src={item.imageUrl}
-                  alt={item.title}
-                  style={{
-                    width: 88,
-                    height: 66,
-                    borderRadius: 6,
-                    objectFit: 'cover',
-                    flexShrink: 0,
-                  }}
-                />
+              {item.showImage && item.imageUrl && (
+  <img
+    src={item.imageUrl}
+    alt={item.title}
+    style={{
+      width: 88,
+      height: 66,
+      borderRadius: 6,
+      objectFit: 'cover',
+      flexShrink: 0,
+    }}
+  />
+)}
               ) : (
                 <div
                   style={{
@@ -133,7 +134,7 @@ export default async function SearchPage({ searchParams }: Props) {
                   }}
                   aria-hidden="true"
                 />
-              )}
+              ){'}'}
               <div>
                 <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
                   <span

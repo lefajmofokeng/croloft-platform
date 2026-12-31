@@ -1,11 +1,14 @@
-// src/lib/global-search.ts
 import { createClient } from '@/lib/supabase/server';
 
 export type SearchResultType =
   | 'Product News'
-  | 'Developer Blog'
-  | 'Changelog'
   | 'Case Study'
+  | 'Research Paper'
+  | 'Article'
+  | 'Changelog'
+  | 'Careers'
+  | 'Pricing Calculator'
+  | 'Security'
   | 'Page';
 
 export interface SearchResultItem {
@@ -16,53 +19,66 @@ export interface SearchResultItem {
   category: string;
   href: string;
   imageUrl: string | null;
+  showImage: boolean;
 }
 
-const STATIC_PAGES: SearchResultItem[] = [
+const IMAGE_ENABLED_TYPES = new Set<SearchResultType>([
+  'Product News',
+  'Case Study',
+  'Research Paper',
+  'Article',
+]);
+
+const STATIC_ITEMS: SearchResultItem[] = [
+  {
+    id: 'util-careers',
+    type: 'Careers',
+    title: 'Careers & Open Roles',
+    excerpt: 'Verified engineering, design, and operations openings across Croloft.',
+    category: 'Company',
+    href: '/careers',
+    imageUrl: null,
+    showImage: false,
+  },
+  {
+    id: 'util-calculator',
+    type: 'Pricing Calculator',
+    title: 'Enterprise Service Configurator',
+    excerpt: 'Estimate scopes, retainers, and ZAR project pricing in real time.',
+    category: 'Pricing',
+    href: '/calculator',
+    imageUrl: null,
+    showImage: false,
+  },
+  {
+    id: 'util-security',
+    type: 'Security',
+    title: 'Security & Threat Shield',
+    excerpt: 'Access controls, hardening practices, and platform safeguards.',
+    category: 'Trust',
+    href: '/cybersecurity',
+    imageUrl: null,
+    showImage: false,
+  },
   {
     id: 'page-ai',
     type: 'Page',
     title: 'Artificial Intelligence & Automation',
-    excerpt: 'Custom AI workflows, LLM integrations, and intelligent automation.',
+    excerpt: 'Custom AI workflows, model integrations, and operational automation.',
     category: 'Solutions',
     href: '/ai',
     imageUrl: null,
+    showImage: false,
   },
   {
-    id: 'page-web',
+    id: 'page-cloud',
     type: 'Page',
-    title: 'Web & App Development',
-    excerpt: 'Full-stack web applications, mobile apps, and modern APIs.',
-    category: 'Solutions',
-    href: '/web-applications',
+    title: 'Cloud Infrastructure Nodes',
+    excerpt: 'Managed deployment topologies, observability, and uptime SLAs.',
+    category: 'Infrastructure',
+    href: '/cloud-infrastructure',
     imageUrl: null,
-  },
-  {
-    id: 'page-it',
-    type: 'Page',
-    title: 'Managed IT Infrastructure & Support',
-    excerpt: 'Helpdesk, cloud infrastructure, cybersecurity, and smart installations.',
-    category: 'IT Services',
-    href: '/managed-it-services',
-    imageUrl: null,
-  },
-  {
-    id: 'page-calc',
-    type: 'Page',
-    title: 'Enterprise Service Configurator',
-    excerpt: 'Configure your architecture and get transparent ZAR pricing.',
-    category: 'Pricing',
-    href: '/calculator',
-    imageUrl: null,
-  },
-  {
-    id: 'page-careers',
-    type: 'Page',
-    title: 'Careers',
-    excerpt: 'Explore verified roles and join the team.',
-    category: 'Company',
-    href: '/careers',
-    imageUrl: null,
+    showImage: false,
   },
 ];
 
@@ -88,45 +104,90 @@ export async function runGlobalSearch(
   const supabase = await createClient();
   const term = `%${q}%`;
 
-  const [blogRes, changelogRes, caseStudyRes] = await Promise.allSettled([
-    supabase
-      .from('developer_blog_posts')
-      .select('id, slug, title, summary, category, cover_image_url')
-      .eq('is_published', true)
-      .in('audience', ['public', 'both'])
-      .or(`title.ilike.${term},summary.ilike.${term},category.ilike.${term}`)
-      .order('published_at', { ascending: false })
-      .limit(12),
-    supabase
-      .from('changelog_entries')
-      .select('id, slug, title, excerpt, category, version_tag')
-      .eq('is_published', true)
-      .in('audience', ['public', 'both'])
-      .or(`title.ilike.${term},excerpt.ilike.${term},version_tag.ilike.${term}`)
-      .order('release_date', { ascending: false })
-      .limit(12),
-    supabase
-      .from('case_studies')
-      .select('id, slug, title, summary, category, cover_image_url')
-      .eq('is_published', true)
-      .in('audience', ['public', 'both'])
-      .or(`title.ilike.${term},summary.ilike.${term},category.ilike.${term}`)
-      .order('published_at', { ascending: false })
-      .limit(12),
-  ]);
+  const [blogRes, changelogRes, caseStudyRes, newsRes] =
+    await Promise.allSettled([
+      supabase
+        .from('developer_blog_posts')
+        .select('id, slug, title, summary, category, cover_image_url')
+        .eq('is_published', true)
+        .in('audience', ['public', 'both'])
+        .or(`title.ilike.${term},summary.ilike.${term},category.ilike.${term}`)
+        .order('published_at', { ascending: false })
+        .limit(10),
+      supabase
+        .from('changelog_entries')
+        .select('id, slug, title, excerpt, category, version_tag')
+        .eq('is_published', true)
+        .in('audience', ['public', 'both'])
+        .or(
+          `title.ilike.${term},excerpt.ilike.${term},version_tag.ilike.${term}`
+        )
+        .order('release_date', { ascending: false })
+        .limit(10),
+      supabase
+        .from('case_studies')
+        .select('id, slug, title, summary, category, cover_image_url')
+        .eq('is_published', true)
+        .in('audience', ['public', 'both'])
+        .or(`title.ilike.${term},summary.ilike.${term},category.ilike.${term}`)
+        .order('published_at', { ascending: false })
+        .limit(10),
+      supabase
+        .from('product_news')
+        .select('id, slug, title, excerpt, category, cover_image_url')
+        .eq('is_published', true)
+        .in('audience', ['public', 'both'])
+        .or(`title.ilike.${term},excerpt.ilike.${term},category.ilike.${term}`)
+        .order('published_at', { ascending: false })
+        .limit(10),
+    ]);
 
   const combined: SearchResultItem[] = [];
 
   if (blogRes.status === 'fulfilled' && blogRes.value.data) {
     for (const row of blogRes.value.data) {
+      const imageUrl = row.cover_image_url ?? null;
       combined.push({
-        id: `blog-${row.id}`,
-        type: 'Developer Blog',
+        id: `article-${row.id}`,
+        type: 'Article',
         title: row.title,
         excerpt: row.summary ?? '',
         category: row.category ?? 'Engineering',
         href: `/developer-blog/${row.slug}`,
-        imageUrl: row.cover_image_url ?? null,
+        imageUrl,
+        showImage: IMAGE_ENABLED_TYPES.has('Article') && Boolean(imageUrl),
+      });
+    }
+  }
+
+  if (newsRes.status === 'fulfilled' && newsRes.value.data) {
+    for (const row of newsRes.value.data) {
+      const imageUrl = row.cover_image_url ?? null;
+      combined.push({
+        id: `news-${row.id}`,
+        type: 'Product News',
+        title: row.title,
+        excerpt: row.excerpt ?? '',
+        category: row.category ?? 'News',
+        href: `/company-news/${row.slug}`,
+        imageUrl,
+        showImage: IMAGE_ENABLED_TYPES.has('Product News') && Boolean(imageUrl),
+      });
+    }
+  }
+
+  if (caseStudyRes.status === 'fulfilled' && caseStudyRes.value.data) {
+    for (const row of caseStudyRes.value.data) {
+      const imageUrl = row.cover_image_url ?? null;
+      combined.push({
+        id: `cs-${row.id}`,
+        type: 'Case Study',
+        title: row.title,
+        excerpt: row.summary ?? '',
+        category: row.category ?? 'Case Study',
+        href: `/case-studies/${row.slug}`,
+        imageUrl,
+        showImage: IMAGE_ENABLED_TYPES.has('Case Study') && Boolean(imageUrl),
       });
     }
   }
@@ -141,32 +202,20 @@ export async function runGlobalSearch(
         category: row.category ?? 'Release',
         href: `/changelog?q=${encodeURIComponent(row.version_tag)}`,
         imageUrl: null,
-      });
-    }
-  }
-
-  if (caseStudyRes.status === 'fulfilled' && caseStudyRes.value.data) {
-    for (const row of caseStudyRes.value.data) {
-      combined.push({
-        id: `cs-${row.id}`,
-        type: 'Case Study',
-        title: row.title,
-        excerpt: row.summary ?? '',
-        category: row.category ?? 'Case Study',
-        href: `/case-studies/${row.slug}`,
-        imageUrl: row.cover_image_url ?? null,
+        showImage: false,
       });
     }
   }
 
   const lower = q.toLowerCase();
-  for (const page of STATIC_PAGES) {
+  for (const item of STATIC_ITEMS) {
     if (
-      page.title.toLowerCase().includes(lower) ||
-      page.excerpt.toLowerCase().includes(lower) ||
-      page.category.toLowerCase().includes(lower)
+      item.title.toLowerCase().includes(lower) ||
+      item.excerpt.toLowerCase().includes(lower) ||
+      item.type.toLowerCase().includes(lower) ||
+      item.category.toLowerCase().includes(lower)
     ) {
-      combined.push(page);
+      combined.push(item);
     }
   }
 

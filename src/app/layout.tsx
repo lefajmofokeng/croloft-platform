@@ -1,10 +1,15 @@
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { LanguageProvider } from '@/components/navbar/language-provider';
-import { SiteNavbar } from '@/components/navbar/site-navbar';
 import { isLocaleCode, type LocaleCode } from '@/lib/i18n';
 
-export default async function PublicLayout({
+export const metadata: Metadata = {
+  title: 'Croloft',
+  description: 'Software engineering, IT infrastructure, and digital platforms.',
+};
+
+export default async function RootLayout({
   children,
 }: {
   children: ReactNode;
@@ -14,9 +19,23 @@ export default async function PublicLayout({
   const initialLocale: LocaleCode = isLocaleCode(rawLocale) ? rawLocale : 'en';
 
   return (
-    <LanguageProvider initialLocale={initialLocale}>
-      <SiteNavbar />
-      <div style={{ paddingTop: 55 }}>{children}</div>
-    </LanguageProvider>
+    <html
+      lang={initialLocale}
+      dir={initialLocale === 'ar' ? 'rtl' : 'ltr'}
+      suppressHydrationWarning
+    >
+      <body
+        style={{
+          margin: 0,
+          backgroundColor: '#ffffff',
+          color: '#0f172a',
+          fontFamily: "'Circular Std', 'Inter', system-ui, -apple-system, sans-serif",
+        }}
+      >
+        <LanguageProvider initialLocale={initialLocale}>
+          {children}
+        </LanguageProvider>
+      </body>
+    </html>
   );
 }

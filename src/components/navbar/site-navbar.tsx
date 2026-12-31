@@ -1,6 +1,7 @@
+// src/components/navbar/site-navbar.tsx
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { LOCALE_OPTIONS } from '@/lib/i18n';
 import { useLanguage } from './language-provider';
@@ -15,6 +16,10 @@ interface NavLinkItem {
 
 interface NavGroup {
   heading: string;
+  tagline?: string;
+  icon?: string;
+  mobileBtn?: string;
+  mobileBtnHref?: string;
   links: NavLinkItem[];
 }
 
@@ -33,10 +38,13 @@ const NAV_MENUS: NavMenu[] = [
     groups: [
       {
         heading: 'Level Up',
+        tagline: 'Flexible pricing for every team',
+        icon: '/images/thumbnails/04 (2).png',
         links: [
           { label: 'Startups', href: '/startups' },
           { label: 'Professional', href: '/professional' },
           { label: 'Enterprise', href: '/enterprise' },
+          { label: 'Marketplace', href: '/store', external: true },
           { label: 'Schedule a Demo', href: '/demo' },
         ],
       },
@@ -44,6 +52,10 @@ const NAV_MENUS: NavMenu[] = [
         heading: 'Compare & Save',
         links: [
           { label: 'Configure', href: '/calculator' },
+          { label: 'Annual vs Monthly', href: '/billing' },
+          { label: 'Architecture & Scopes', href: '/price' },
+          { label: 'Save', href: '/save' },
+          { label: 'Deals', href: '/sitemap' },
           { label: 'Projects', href: '/projects' },
           { label: 'Products', href: '/products' },
         ],
@@ -52,9 +64,11 @@ const NAV_MENUS: NavMenu[] = [
         heading: 'Support',
         links: [
           { label: 'Contact Support', href: '/support' },
+          { label: 'FAQs', href: '/faqs' },
           { label: 'Contact Sales', href: '/contact-sales' },
           { label: 'Learn', href: '/learn' },
           { label: 'Developers', href: '/developers' },
+          { label: 'Podcasts', href: '/podcasts' },
         ],
       },
     ],
@@ -67,16 +81,22 @@ const NAV_MENUS: NavMenu[] = [
       {
         heading: 'Individuals',
         links: [
-          { label: 'Affiliate Program', href: '/affiliates' },
+          { label: 'Affiliate Program', href: '/affiliates', external: true },
+          { label: 'Content Creator Program', href: '/content-creator', external: true },
           { label: 'Create account', href: '/register' },
+          { label: 'Shopping', href: '/store' },
+          { label: 'Tech', href: '/tech' },
           { label: 'Level Up Program', href: '/level-up' },
+          { label: 'Dev', href: '/proof' },
         ],
       },
       {
         heading: 'Developers',
         links: [
-          { label: 'Developer Console', href: '/developers' },
+          { label: 'Builders Hub', href: '/developers', external: true },
+          { label: 'Developer Center', href: '/developer-center' },
           { label: 'Developer Blog', href: '/developer-blog' },
+          { label: 'Docs', href: '/docs', external: true },
           { label: 'Changelog', href: '/changelog' },
           { label: 'Developer Support', href: '/developers/support' },
         ],
@@ -90,35 +110,56 @@ const NAV_MENUS: NavMenu[] = [
     groups: [
       {
         heading: 'Software Development',
+        tagline: 'Custom apps & platforms',
+        icon: '/images/thumbnails/05.png',
+        mobileBtn: 'Learn more',
+        mobileBtnHref: '/software-development',
         links: [
-          { label: 'AI & Automation', href: '/ai' },
+          { label: 'Artificial Intelligence & Automation', href: '/ai' },
           { label: 'Web & App Development', href: '/web-applications' },
-          { label: 'Blockchain & Web3', href: '/blockchain-and-web3' },
+          { label: 'Blockchain', href: '/blockchain-and-web3' },
           { label: 'Databases', href: '/database-engineering' },
+          { label: 'Data Science', href: '/data-science' },
+          { label: 'DevOps', href: '/devops' },
         ],
       },
       {
-        heading: 'IT Infrastructure',
+        heading: 'IT Services & Infrastructure',
+        tagline: 'Reliable systems & support',
+        icon: '/images/thumbnails/05.png',
+        mobileBtn: 'Learn more',
+        mobileBtnHref: '/it-services-infrastructure',
         links: [
-          { label: 'Managed IT & Support', href: '/managed-it-services' },
+          { label: 'Managed IT Infrastructure & Support', href: '/managed-it-services' },
+          { label: 'IT Consulting', href: '/it-consulting' },
+          { label: 'Networking', href: '/networking' },
           { label: 'Cybersecurity', href: '/cybersecurity' },
           { label: 'Cloud Services', href: '/cloud-infrastructure' },
+          { label: 'Data Center & Storage', href: '/data-center' },
         ],
       },
       {
-        heading: 'Marketing & Creative',
+        heading: 'Advertising & Marketing',
+        tagline: 'Creative content & design',
+        icon: '/images/thumbnails/04 (2).png',
+        mobileBtn: 'Learn more',
+        mobileBtnHref: '/advertising-marketing',
         links: [
+          { label: 'Advertising', href: '/advertising' },
           { label: 'Digital Marketing', href: '/digital-marketing' },
           { label: 'Graphic Design', href: '/graphic-design' },
+          { label: 'Media Services', href: '/media-services' },
           { label: 'Content Management', href: '/content-management' },
         ],
       },
       {
         heading: 'Explore',
         links: [
-          { label: 'Capabilities', href: '/capabilities' },
+          { label: 'Capabilities & features', href: '/capabilities' },
+          { label: "What's new", href: '/whats-new' },
+          { label: 'Products', href: '/products' },
           { label: 'Case Studies', href: '/case-studies' },
-          { label: 'Research Papers', href: '/research' },
+          { label: 'Tooling', href: '/tooling' },
         ],
       },
     ],
@@ -133,15 +174,27 @@ const NAV_MENUS: NavMenu[] = [
         links: [
           { label: 'About Us', href: '/about' },
           { label: 'Roadmap', href: '/roadmap' },
+          { label: 'CEO', href: '/leadership' },
           { label: 'Careers', href: '/careers' },
-          { label: 'Company News', href: '/company-news' },
+          { label: 'Partners', href: '/partners' },
+          { label: 'Facilities', href: '/facilities' },
+          { label: 'Licenses & Registrations', href: '/licenses-and-registrations' },
         ],
       },
       {
         heading: 'Connect',
         links: [
           { label: 'X', href: 'https://x.com/croloftofficial', external: true },
+          { label: 'Company News', href: '/company-news' },
           { label: 'YouTube', href: 'https://youtube.com/croloftofficial', external: true },
+          { label: 'Facebook', href: 'https://facebook.com/croloftofficial', external: true },
+          { label: 'Instagram', href: 'https://instagram.com/croloftofficial', external: true },
+        ],
+      },
+      {
+        heading: 'Contact',
+        links: [
+          { label: 'Contact Us', href: 'https://x.com/croloftofficial', external: true },
           { label: 'Help Center', href: '/help-center' },
         ],
       },
@@ -151,48 +204,195 @@ const NAV_MENUS: NavMenu[] = [
 
 const QUICK_LINKS: NavLinkItem[] = [
   { label: 'Configure Architecture', href: '/calculator' },
-  { label: 'Developer Blog', href: '/developer-blog' },
-  { label: 'Changelog', href: '/changelog' },
-  { label: 'Case Studies', href: '/case-studies' },
-  { label: 'Careers', href: '/careers' },
+  { label: 'System Roadmap', href: '/roadmap' },
+  { label: 'Active Innovations', href: '/innovations' },
+  { label: 'Cybersecurity Guard', href: '/cybersecurity' },
+  { label: 'Open Source Repos', href: '/portfolio' },
 ];
+
+const THREE_DOT_LINKS: NavLinkItem[] = [
+  { label: 'Contact sales', href: '/contact-sales' },
+  { label: 'Builders hub', href: '/developers' },
+  { label: 'Affiliate program', href: '/affiliates' },
+  { label: 'Help center', href: '/help-center' },
+];
+
+function ExternalArrowIcon() {
+  return (
+    <span className="clx-nav-ext-icon" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+        <path
+          d="M10 4H6C4.89543 4 4 4.89543 4 6V18C4 19.1046 4.89543 20 6 20H18C19.1046 20 20 19.1046 20 18V14M14 4H20M20 4V10M20 4L12 12"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+function SearchIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="8" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </svg>
+  );
+}
+
+function CloseIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  );
+}
+
+function DotsIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="12" cy="5" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="12" cy="19" r="2" />
+    </svg>
+  );
+}
 
 export function SiteNavbar() {
   const { locale, setLocale, t } = useLanguage();
+
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [gridOffset, setGridOffset] = useState<number>(0);
+
+  const [profileOpen, setProfileOpen] = useState(false);
   const [dotsOpen, setDotsOpen] = useState(false);
   const [langModalOpen, setLangModalOpen] = useState(false);
   const [langQuery, setLangQuery] = useState('');
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileSubpanelId, setMobileSubpanelId] = useState<string | null>(null);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileDotsOpen, setMobileDotsOpen] = useState(false);
+  const [mobileLangQuery, setMobileLangQuery] = useState('');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResultItem[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
 
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const firstNavLinkRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  // `/` keyboard shortcut
+  const computeGridOffset = useCallback(() => {
+    if (!wrapperRef.current || !firstNavLinkRef.current) return;
+    const wrapperRect = wrapperRef.current.getBoundingClientRect();
+    const anchorRect = firstNavLinkRef.current.getBoundingClientRect();
+    setGridOffset(Math.max(0, Math.round(anchorRect.left - wrapperRect.left)));
+  }, []);
+
+  const openDesktopMenu = useCallback(
+    (menuId: string) => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      computeGridOffset();
+      setProfileOpen(false);
+      setDotsOpen(false);
+      setActiveMenu(menuId);
+      if (menuId === 'search') {
+        setTimeout(() => searchInputRef.current?.focus(), 40);
+      }
+    },
+    [computeGridOffset]
+  );
+
+  const scheduleDesktopClose = useCallback(() => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      if (document.activeElement === searchInputRef.current) return;
+      setActiveMenu(null);
+    }, 150);
+  }, []);
+
+  const cancelDesktopClose = useCallback(() => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+  }, []);
+
+  const closeAllOverlays = useCallback(() => {
+    setActiveMenu(null);
+    setProfileOpen(false);
+    setDotsOpen(false);
+    setLangModalOpen(false);
+    setMobileMenuOpen(false);
+    setMobileSubpanelId(null);
+    setMobileSearchOpen(false);
+    setMobileDotsOpen(false);
+  }, []);
+
+  useEffect(() => {
+    computeGridOffset();
+    const onResize = () => {
+      computeGridOffset();
+      if (window.innerWidth > 1024) {
+        setMobileMenuOpen(false);
+        setMobileSubpanelId(null);
+        setMobileSearchOpen(false);
+        setMobileDotsOpen(false);
+      } else {
+        setDotsOpen(false);
+        setProfileOpen(false);
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [computeGridOffset]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setActiveMenu(null);
-        setDotsOpen(false);
-        setLangModalOpen(false);
-        setMobileSearchOpen(false);
-        setMobileMenuOpen(false);
+        closeAllOverlays();
         return;
       }
       if (e.key === '/') {
-        const tag = document.activeElement?.tagName ?? '';
-        if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
+        const active = document.activeElement;
+        const isFormField =
+          active &&
+          (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) ||
+            (active as HTMLElement).isContentEditable);
+        if (
+          !isFormField &&
+          active !== searchInputRef.current &&
+          active !== mobileSearchInputRef.current
+        ) {
           e.preventDefault();
           if (window.innerWidth > 1024) {
-            setActiveMenu('search');
-            setTimeout(() => searchInputRef.current?.focus(), 40);
+            openDesktopMenu('search');
           } else {
+            closeAllOverlays();
             setMobileSearchOpen(true);
             setTimeout(() => mobileSearchInputRef.current?.focus(), 60);
           }
@@ -201,9 +401,20 @@ export function SiteNavbar() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, [closeAllOverlays, openDesktopMenu]);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+        setDotsOpen(false);
+        setMobileDotsOpen(false);
+      }
+    };
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
   }, []);
 
-  // Debounced, abortable realtime search
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 2) {
@@ -238,29 +449,89 @@ export function SiteNavbar() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const filteredLocales = LOCALE_OPTIONS.filter((l) => {
-    const q = langQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      l.label.toLowerCase().includes(q) ||
-      l.region.toLowerCase().includes(q) ||
-      l.code.toLowerCase().includes(q)
+  const filterLocales = (query: string) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return LOCALE_OPTIONS;
+    return LOCALE_OPTIONS.filter(
+      (l) =>
+        l.label.toLowerCase().includes(q) ||
+        l.region.toLowerCase().includes(q) ||
+        l.code.toLowerCase().includes(q)
     );
-  });
+  };
 
-  const currentNav = NAV_MENUS.find((m) => m.id === activeMenu);
+  const currentDesktopMenu = NAV_MENUS.find((m) => m.id === activeMenu);
+  const currentMobileMenu = NAV_MENUS.find((m) => m.id === mobileSubpanelId);
+  const currentLocaleObj =
+    LOCALE_OPTIONS.find((l) => l.code === locale) ?? LOCALE_OPTIONS[0];
 
-  const renderSearchBody = (closeFn: () => void) => {
+  const renderGroupCard = (group: NavGroup, isMobile: boolean) => (
+    <div key={group.heading} className="clx-nav-group-card">
+      {group.heading && (
+        <h3>
+          {group.icon && (
+            <img
+              src={group.icon}
+              alt={`${group.heading} Icon`}
+              className="clx-nav-group-img-icon"
+            />
+          )}
+          <span className="clx-nav-group-text-container">
+            {group.heading}
+            {group.tagline && (
+              <span className="clx-nav-group-tagline">{group.tagline}</span>
+            )}
+          </span>
+        </h3>
+      )}
+
+      {isMobile && group.mobileBtn && (
+        <Link
+          href={group.mobileBtnHref || '#'}
+          className="clx-nav-group-cta-btn"
+          onClick={closeAllOverlays}
+        >
+          {group.mobileBtn}
+        </Link>
+      )}
+
+      <ul className="clx-nav-mega-list">
+        {group.links.map((link) => (
+          <li key={`${group.heading}-${link.label}`}>
+            {link.external ? (
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={closeAllOverlays}
+              >
+                <span className="clx-nav-mega-title">
+                  {link.label}
+                  <ExternalArrowIcon />
+                </span>
+              </a>
+            ) : (
+              <Link href={link.href} onClick={closeAllOverlays}>
+                <span className="clx-nav-mega-title">{link.label}</span>
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  const renderSearchContent = (isMobile: boolean) => {
     const trimmed = searchQuery.trim();
     if (trimmed.length < 2) {
       return (
-        <div className="clx-nav-group" style={{ marginTop: 18 }}>
+        <div className="clx-nav-search-quicklinks">
           <h3>{t('search-quick-links', 'Quick Links')}</h3>
-          <ul>
+          <ul className="clx-nav-mega-list">
             {QUICK_LINKS.map((ql) => (
               <li key={ql.href}>
-                <Link href={ql.href} onClick={closeFn}>
-                  {ql.label}
+                <Link href={ql.href} onClick={closeAllOverlays}>
+                  <span className="clx-nav-mega-title">{ql.label}</span>
                 </Link>
               </li>
             ))}
@@ -270,17 +541,13 @@ export function SiteNavbar() {
     }
 
     if (searchLoading && searchResults.length === 0) {
-      return (
-        <p style={{ color: '#a0a9be', fontSize: 14, marginTop: 16 }}>
-          Searching...
-        </p>
-      );
+      return <p className="clx-nav-search-empty">Searching...</p>;
     }
 
     if (searchResults.length === 0) {
       return (
-        <p style={{ color: '#a0a9be', fontSize: 14, marginTop: 16 }}>
-          {t('search-no-records', 'No matching results found.')}
+        <p className="clx-nav-search-empty">
+          {t('search-no-records', 'No records found')}
         </p>
       );
     }
@@ -293,23 +560,21 @@ export function SiteNavbar() {
               key={item.id}
               href={item.href}
               className="clx-nav-result-row"
-              onClick={closeFn}
+              onClick={closeAllOverlays}
             >
-              {item.imageUrl ? (
+              {item.showImage && item.imageUrl && (
                 <img
                   src={item.imageUrl}
                   alt={item.title}
                   className="clx-nav-result-thumb"
                 />
-              ) : (
-                <div className="clx-nav-result-thumb" aria-hidden="true" />
               )}
-              <div>
+              <div className="clx-nav-result-body">
                 <div className="clx-nav-result-meta">
-                  <span className="clx-nav-result-badge">{item.type}</span>
+                  <span className="clx-nav-result-type">{item.type}</span>
                   <span className="clx-nav-result-cat">{item.category}</span>
                 </div>
-                <h4 className="clx-nav-result-title">{item.title}</h4>
+                <div className="clx-nav-result-title">{item.title}</div>
                 {item.excerpt && (
                   <p className="clx-nav-result-excerpt">{item.excerpt}</p>
                 )}
@@ -317,40 +582,133 @@ export function SiteNavbar() {
             </Link>
           ))}
         </div>
-        <Link
-          href={`/search?q=${encodeURIComponent(trimmed)}`}
-          className="clx-nav-show-all-btn"
-          onClick={closeFn}
-        >
-          {t('search-show-all', 'Show all results')} →
-        </Link>
+        {!isMobile && (
+          <Link
+            href={`/search?q=${encodeURIComponent(trimmed)}`}
+            className="clx-nav-show-all"
+            onClick={closeAllOverlays}
+          >
+            {t('search-show-all', 'Show all results')} →
+          </Link>
+        )}
       </>
     );
   };
 
+  const renderProfileDropdown = (isMobileDrawer = false) => (
+    <div
+      className={`clx-nav-profile-dropdown ${
+        profileOpen ? 'show' : ''
+      } ${isMobileDrawer ? 'clx-nav-profile-mobile' : ''}`}
+      onClick={(e) => e.stopPropagation()}
+    >
+      {!isMobileDrawer && (
+        <button
+          type="button"
+          className="clx-nav-profile-close"
+          aria-label="Close profile options"
+          onClick={() => setProfileOpen(false)}
+        >
+          <CloseIcon size={16} />
+        </button>
+      )}
+      <h4 className="clx-nav-profile-title">
+        {t('profile-title', 'Croloft Profile')}
+      </h4>
+      <p className="clx-nav-profile-desc">
+        {t(
+          'profile-desc',
+          'Your profile helps improve your interactions with select Croloft experiences.'
+        )}
+      </p>
+      <div className="clx-nav-profile-actions">
+        <Link
+          href="/login"
+          className="clx-nav-profile-btn-login"
+          onClick={closeAllOverlays}
+        >
+          {t('btn-login', 'Sign In')}
+        </Link>
+        <Link
+          href="/register"
+          className="clx-nav-profile-btn-create"
+          onClick={closeAllOverlays}
+        >
+          {t('profile-create', 'Sign Up')}
+        </Link>
+      </div>
+    </div>
+  );
+
+  const subpanelTitle =
+    mobileSubpanelId === 'language'
+      ? t('lang-select-title', 'Language and Region')
+      : currentMobileMenu
+        ? t(currentMobileMenu.i18nKey, currentMobileMenu.fallback)
+        : '';
+
+  const isSubpanelHeaderOpen = mobileMenuOpen && Boolean(mobileSubpanelId);
+
   return (
     <div
-      className="clx-nav-wrapper"
-      onMouseLeave={() => {
-        if (activeMenu && activeMenu !== 'search') setActiveMenu(null);
-      }}
+      ref={wrapperRef}
+      className={`clx-nav-wrapper ${activeMenu ? 'mega-menu-open' : ''} ${
+        mobileMenuOpen ? 'mobile-menu-open' : ''
+      } ${isSubpanelHeaderOpen ? 'subpanel-header-open' : ''}`}
+      onMouseLeave={scheduleDesktopClose}
     >
       <header className="clx-nav-header">
         <div className="clx-nav-container">
-          <Link href="/" className="clx-nav-logo">
-            <span>Croloft</span>
-          </Link>
+          {/* Brand Logo / Subpanel Back Header */}
+          <div className="clx-nav-logo-container">
+            <Link
+              href="/"
+              className="clx-nav-logo"
+              onClick={closeAllOverlays}
+            >
+              <img src="/images/logo.png" alt="Croloft Logo" />
+            </Link>
 
+            <button
+              type="button"
+              className="clx-nav-back-btn"
+              aria-label="Go back to menu"
+              onClick={() => setMobileSubpanelId(null)}
+            >
+              <span className="clx-nav-back-arrow">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </span>
+            </button>
+            <span className="clx-nav-mobile-active-title">{subpanelTitle}</span>
+          </div>
+
+          {/* Desktop Navigation & Actions */}
           <nav className="clx-nav-main" aria-label="Main navigation">
             <ul className="clx-nav-list">
-              {NAV_MENUS.map((menu) => (
+              {NAV_MENUS.map((menu, idx) => (
                 <li key={menu.id}>
                   <button
+                    ref={idx === 0 ? firstNavLinkRef : undefined}
                     type="button"
-                    className={`clx-nav-link ${activeMenu === menu.id ? 'active' : ''}`}
-                    onMouseEnter={() => setActiveMenu(menu.id)}
+                    className={`clx-nav-link ${
+                      activeMenu === menu.id ? 'active' : ''
+                    }`}
+                    onMouseEnter={() => openDesktopMenu(menu.id)}
                     onClick={() =>
-                      setActiveMenu(activeMenu === menu.id ? null : menu.id)
+                      activeMenu === menu.id
+                        ? setActiveMenu(null)
+                        : openDesktopMenu(menu.id)
                     }
                   >
                     {t(menu.i18nKey, menu.fallback)}
@@ -362,67 +720,106 @@ export function SiteNavbar() {
             <div className="clx-nav-actions">
               <button
                 type="button"
-                className={`clx-nav-search-pill ${activeMenu === 'search' ? 'active' : ''}`}
-                aria-label="Open search"
-                onClick={() => {
-                  const next = activeMenu === 'search' ? null : 'search';
-                  setActiveMenu(next);
-                  if (next) setTimeout(() => searchInputRef.current?.focus(), 40);
+                className={`clx-nav-search-pill ${
+                  activeMenu === 'search' ? 'active' : ''
+                }`}
+                aria-label="Open search engine"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (activeMenu === 'search') {
+                    setActiveMenu(null);
+                  } else {
+                    openDesktopMenu('search');
+                  }
                 }}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
+                <span className="clx-nav-search-icon">
+                  <SearchIcon size={15} />
+                </span>
                 <kbd className="clx-nav-search-kbd">/</kbd>
               </button>
 
-              <Link href="/login" className="clx-nav-btn-secondary">
+              <button
+                type="button"
+                className="clx-nav-btn-secondary"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveMenu(null);
+                  setDotsOpen(false);
+                  setProfileOpen((prev) => !prev);
+                }}
+              >
                 {t('btn-login', 'Sign In')}
-              </Link>
+              </button>
+
               <Link href="/calculator" className="clx-nav-btn-primary">
-                {t('btn-pricing', 'Get Pricing')}
+                {t('btn-contact', 'Get Pricing')}
               </Link>
 
               <button
                 type="button"
-                className="clx-nav-icon-btn"
+                className="clx-nav-circle-btn"
                 aria-label={t('lang-select-title', 'Language and Region')}
-                onClick={() => {
+                onClick={(e) => {
+                  e.stopPropagation();
                   setActiveMenu(null);
+                  setProfileOpen(false);
                   setDotsOpen(false);
+                  setLangQuery('');
                   setLangModalOpen(true);
                 }}
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <circle cx="12" cy="12" r="10" />
                   <line x1="2" y1="12" x2="22" y2="12" />
                   <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
                 </svg>
               </button>
 
-              <div style={{ position: 'relative' }}>
+              <div className="clx-nav-dots-wrap">
                 <button
                   type="button"
-                  className={`clx-nav-icon-btn ${dotsOpen ? 'active' : ''}`}
-                  aria-label="More options"
-                  onClick={() => setDotsOpen((prev) => !prev)}
+                  className={`clx-nav-circle-btn ${dotsOpen ? 'active' : ''}`}
+                  aria-label="Open menu options"
+                  aria-expanded={dotsOpen}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveMenu(null);
+                    setProfileOpen(false);
+                    setDotsOpen((prev) => !prev);
+                  }}
                 >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                    <circle cx="12" cy="5" r="2" />
-                    <circle cx="12" cy="12" r="2" />
-                    <circle cx="12" cy="19" r="2" />
-                  </svg>
+                  <DotsIcon size={20} />
                 </button>
+
                 {dotsOpen && (
-                  <div className="clx-nav-popover">
-                    <Link href="/contact-sales" onClick={() => setDotsOpen(false)}>Contact sales</Link>
-                    <Link href="/developers" onClick={() => setDotsOpen(false)}>Builders hub</Link>
-                    <Link href="/affiliates" onClick={() => setDotsOpen(false)}>Affiliate program</Link>
-                    <Link href="/help-center" onClick={() => setDotsOpen(false)}>Help center</Link>
+                  <div
+                    className="clx-nav-dots-popover"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <ul className="clx-nav-dots-list">
+                      {THREE_DOT_LINKS.map((item) => (
+                        <li key={item.href}>
+                          <Link href={item.href} onClick={closeAllOverlays}>
+                            {item.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
               </div>
+
+              {renderProfileDropdown(false)}
             </div>
           </nav>
 
@@ -430,28 +827,70 @@ export function SiteNavbar() {
           <div className="clx-nav-mobile-controls">
             <button
               type="button"
-              className="clx-nav-icon-btn"
-              aria-label="Open search"
-              onClick={() => {
+              className="clx-nav-mobile-search-btn"
+              aria-label="Open fullscreen mobile search"
+              onClick={(e) => {
+                e.stopPropagation();
+                closeAllOverlays();
                 setMobileSearchOpen(true);
                 setTimeout(() => mobileSearchInputRef.current?.focus(), 60);
               }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
+              <SearchIcon size={18} />
             </button>
-            <Link href="/login" className="clx-nav-btn-secondary">
-              {t('btn-login', 'Sign In')}
-            </Link>
+
             <button
               type="button"
-              className="clx-nav-icon-btn"
-              aria-label="Toggle menu"
-              onClick={() => setMobileMenuOpen((p) => !p)}
+              className="clx-nav-mobile-login-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setMobileDotsOpen(false);
+                setMobileSearchOpen(false);
+                setMobileMenuOpen(true);
+                setMobileSubpanelId(null);
+                setProfileOpen(true);
+              }}
             >
-              ☰
+              {t('btn-login', 'Sign In')}
+            </button>
+
+            <button
+              type="button"
+              className={`clx-nav-mobile-dots-btn ${
+                mobileDotsOpen ? 'active' : ''
+              }`}
+              aria-label="Open quick links drawer"
+              aria-expanded={mobileDotsOpen}
+              onClick={(e) => {
+                e.stopPropagation();
+                setMobileMenuOpen(false);
+                setMobileSubpanelId(null);
+                setMobileSearchOpen(false);
+                setMobileDotsOpen((prev) => !prev);
+              }}
+            >
+              <DotsIcon size={18} />
+            </button>
+
+            <button
+              type="button"
+              className="clx-nav-mobile-toggle"
+              aria-label="Toggle navigation menu"
+              onClick={() => {
+                setMobileDotsOpen(false);
+                setMobileSearchOpen(false);
+                if (mobileMenuOpen) {
+                  setMobileMenuOpen(false);
+                  setMobileSubpanelId(null);
+                  setProfileOpen(false);
+                } else {
+                  setMobileMenuOpen(true);
+                }
+              }}
+            >
+              <span />
+              <span />
+              <span />
             </button>
           </div>
         </div>
@@ -459,173 +898,296 @@ export function SiteNavbar() {
 
       {/* Desktop Megamenu / Search Panel */}
       {activeMenu && (
-        <div className="clx-nav-megamenu">
-          <div className="clx-nav-megamenu-inner">
-            {activeMenu === 'search' ? (
-              <div className="clx-nav-search-panel">
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  className="clx-nav-search-input"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t(
-                    'search-placeholder',
-                    'Search products, news, research, articles...'
-                  )}
-                />
-                {renderSearchBody(() => setActiveMenu(null))}
-              </div>
-            ) : (
-              currentNav && (
-                <div
-                  className={`clx-nav-mega-grid clx-nav-mega-cols-${currentNav.groups.length}`}
-                >
-                  {currentNav.groups.map((group) => (
-                    <div key={group.heading} className="clx-nav-group">
-                      <h3>{group.heading}</h3>
-                      <ul>
-                        {group.links.map((link) =>
-                          link.external ? (
-                            <li key={link.href}>
-                              <a
-                                href={link.href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => setActiveMenu(null)}
-                              >
-                                {link.label} ↗
-                              </a>
-                            </li>
-                          ) : (
-                            <li key={link.href}>
-                              <Link
-                                href={link.href}
-                                onClick={() => setActiveMenu(null)}
-                              >
-                                {link.label}
-                              </Link>
-                            </li>
-                          )
-                        )}
-                      </ul>
-                    </div>
-                  ))}
+        <div
+          className="clx-nav-desktop-megamenu"
+          onMouseEnter={cancelDesktopClose}
+          onMouseLeave={scheduleDesktopClose}
+        >
+          {activeMenu === 'search' ? (
+            <div
+              className="clx-nav-mega-grid clx-nav-mega-cols-1"
+              style={{ marginLeft: gridOffset }}
+            >
+              <div className="clx-nav-search-card">
+                <div className="clx-nav-search-input-wrap">
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    className="clx-nav-search-input"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onBlur={scheduleDesktopClose}
+                    placeholder={t(
+                      'search-placeholder',
+                      'Search parameters...'
+                    )}
+                  />
                 </div>
-              )
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Mobile Search Overlay */}
-      {mobileSearchOpen && (
-        <div className="clx-nav-mobile-overlay">
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
-            <button
-              type="button"
-              className="clx-nav-icon-btn"
-              onClick={() => setMobileSearchOpen(false)}
-              aria-label="Close search"
-            >
-              ✕
-            </button>
-          </div>
-          <input
-            ref={mobileSearchInputRef}
-            type="search"
-            className="clx-nav-search-input"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t(
-              'search-placeholder',
-              'Search products, news, research, articles...'
-            )}
-          />
-          {renderSearchBody(() => setMobileSearchOpen(false))}
-        </div>
-      )}
-
-      {/* Mobile Menu Drawer */}
-      {mobileMenuOpen && (
-        <div className="clx-nav-mobile-overlay" style={{ top: 55 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            {NAV_MENUS.map((menu) => (
-              <div key={menu.id} className="clx-nav-group">
-                <h3>{t(menu.i18nKey, menu.fallback)}</h3>
-                <ul>
-                  {menu.groups
-                    .flatMap((g) => g.links)
-                    .map((link) => (
-                      <li key={link.href}>
-                        <Link
-                          href={link.href}
-                          onClick={() => setMobileMenuOpen(false)}
-                        >
-                          {link.label}
-                        </Link>
-                      </li>
-                    ))}
-                </ul>
+                {renderSearchContent(false)}
               </div>
+            </div>
+          ) : (
+            currentDesktopMenu && (
+              <div
+                className={`clx-nav-mega-grid clx-nav-mega-cols-${currentDesktopMenu.groups.length}`}
+                style={{ marginLeft: gridOffset }}
+              >
+                {currentDesktopMenu.groups.map((group) =>
+                  renderGroupCard(group, false)
+                )}
+              </div>
+            )
+          )}
+        </div>
+      )}
+
+      {/* Mobile Drawer & Slide-In Subpanels */}
+      {mobileMenuOpen && (
+        <nav
+          className={`clx-nav-mobile-drawer ${
+            mobileSubpanelId ? 'subpanel-open' : ''
+          }`}
+          aria-label="Mobile navigation"
+        >
+          <ul className="clx-nav-mobile-list">
+            {NAV_MENUS.map((menu) => (
+              <li key={menu.id}>
+                <button
+                  type="button"
+                  className="clx-nav-mobile-item-btn"
+                  onClick={() => setMobileSubpanelId(menu.id)}
+                >
+                  <span>{t(menu.i18nKey, menu.fallback)}</span>
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+              </li>
             ))}
+            <li>
+              <button
+                type="button"
+                className="clx-nav-mobile-item-btn"
+                onClick={() => {
+                  setMobileLangQuery('');
+                  setMobileSubpanelId('language');
+                }}
+              >
+                <span className="clx-nav-mobile-lang-label">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                  </svg>
+                  <span>
+                    Language: <strong>{currentLocaleObj.label}</strong>
+                  </span>
+                </span>
+              </button>
+            </li>
+          </ul>
+
+          <div className="clx-nav-mobile-actions">
             <button
               type="button"
-              className="clx-nav-show-all-btn"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setLangModalOpen(true);
-              }}
+              className="clx-nav-btn-secondary clx-nav-mobile-full-btn"
+              onClick={() => setProfileOpen((prev) => !prev)}
             >
-              {t('lang-label', 'Language')}: {locale.toUpperCase()}
+              {t('btn-login', 'Sign In')}
             </button>
+            <Link
+              href="/calculator"
+              className="clx-nav-btn-primary clx-nav-mobile-full-btn"
+              onClick={closeAllOverlays}
+            >
+              {t('btn-contact', 'Get Pricing')}
+            </Link>
+            {renderProfileDropdown(true)}
+          </div>
+
+          {mobileSubpanelId && (
+            <div className="clx-nav-mobile-subpanel">
+              {mobileSubpanelId === 'language' ? (
+                <div className="clx-nav-mobile-lang-panel">
+                  <div className="clx-nav-lang-search-box">
+                    <SearchIcon size={18} />
+                    <input
+                      type="text"
+                      value={mobileLangQuery}
+                      onChange={(e) => setMobileLangQuery(e.target.value)}
+                      placeholder="Search"
+                    />
+                  </div>
+                  <div className="clx-nav-lang-list">
+                    {filterLocales(mobileLangQuery).map((opt) => (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        className={`clx-nav-lang-row ${
+                          opt.code === locale ? 'active' : ''
+                        }`}
+                        onClick={() => {
+                          setLocale(opt.code);
+                          closeAllOverlays();
+                        }}
+                      >
+                        <span className="clx-nav-lang-title">{opt.label}</span>
+                        <span className="clx-nav-lang-region">{opt.region}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                currentMobileMenu && (
+                  <div className="clx-nav-mobile-subpanel-groups">
+                    {currentMobileMenu.groups.map((group) =>
+                      renderGroupCard(group, true)
+                    )}
+                  </div>
+                )
+              )}
+            </div>
+          )}
+        </nav>
+      )}
+
+      {/* Mobile Fullscreen Search Overlay */}
+      {mobileSearchOpen && (
+        <div className="clx-nav-mobile-search-overlay">
+          <div className="clx-nav-mobile-search-head">
+            <button
+              type="button"
+              className="clx-nav-mobile-search-close"
+              aria-label="Close search overlay"
+              onClick={() => setMobileSearchOpen(false)}
+            >
+              <CloseIcon size={24} />
+            </button>
+          </div>
+          <div className="clx-nav-mobile-search-body">
+            <div className="clx-nav-mobile-search-input-wrap">
+              <input
+                ref={mobileSearchInputRef}
+                type="text"
+                className="clx-nav-search-input"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('search-placeholder', 'Search parameters...')}
+              />
+              <span className="clx-nav-mobile-search-embed-icon">
+                <SearchIcon size={20} />
+              </span>
+            </div>
+            {renderSearchContent(true)}
           </div>
         </div>
       )}
 
-      {/* Language Modal */}
+      {/* Mobile Bottom Dots Drawer */}
+      {mobileDotsOpen && (
+        <>
+          <div
+            className="clx-nav-mobile-dots-backdrop"
+            onClick={() => setMobileDotsOpen(false)}
+          />
+          <aside
+            className="clx-nav-mobile-dots-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="More navigation links"
+          >
+            <div className="clx-nav-mobile-dots-head">
+              <span>More</span>
+              <button
+                type="button"
+                className="clx-nav-mobile-dots-close"
+                aria-label="Close menu drawer"
+                onClick={() => setMobileDotsOpen(false)}
+              >
+                <CloseIcon size={16} />
+              </button>
+            </div>
+            <ul className="clx-nav-mobile-dots-list">
+              {THREE_DOT_LINKS.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} onClick={closeAllOverlays}>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        </>
+      )}
+
+      {/* Desktop Language Modal */}
       {langModalOpen && (
         <div
-          className="clx-nav-modal-backdrop"
+          className="clx-nav-lang-backdrop"
           onClick={() => setLangModalOpen(false)}
         >
           <div
-            className="clx-nav-modal"
+            className="clx-nav-lang-modal"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="clx-nav-modal-head">
+            <div className="clx-nav-lang-head">
               <h3>{t('lang-select-title', 'Language and Region')}</h3>
               <button
                 type="button"
-                className="clx-nav-icon-btn"
+                className="clx-nav-lang-close"
+                aria-label="Close language options selector"
                 onClick={() => setLangModalOpen(false)}
-                aria-label="Close"
               >
-                ✕
+                <CloseIcon size={14} />
               </button>
             </div>
-            <input
-              type="search"
-              className="clx-nav-lang-search"
-              value={langQuery}
-              onChange={(e) => setLangQuery(e.target.value)}
-              placeholder={t('lang-search-placeholder', 'Search languages...')}
-            />
+            <div className="clx-nav-lang-search-wrap">
+              <div className="clx-nav-lang-search-box">
+                <SearchIcon size={18} />
+                <input
+                  type="text"
+                  value={langQuery}
+                  onChange={(e) => setLangQuery(e.target.value)}
+                  placeholder="Search"
+                  autoFocus
+                />
+              </div>
+            </div>
             <div className="clx-nav-lang-list">
-              {filteredLocales.map((opt) => (
-                <button
-                  key={opt.code}
-                  type="button"
-                  className={`clx-nav-lang-row ${opt.code === locale ? 'active' : ''}`}
-                  onClick={() => {
-                    setLocale(opt.code);
-                    setLangModalOpen(false);
-                  }}
-                >
-                  <span className="clx-nav-lang-title">{opt.label}</span>
-                  <span className="clx-nav-lang-region">{opt.region}</span>
-                </button>
-              ))}
+              {filterLocales(langQuery).length === 0 ? (
+                <div className="clx-nav-lang-empty">No languages found</div>
+              ) : (
+                filterLocales(langQuery).map((opt) => (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    className={`clx-nav-lang-row ${
+                      opt.code === locale ? 'active' : ''
+                    }`}
+                    onClick={() => {
+                      setLocale(opt.code);
+                      setLangModalOpen(false);
+                    }}
+                  >
+                    <span className="clx-nav-lang-title">{opt.label}</span>
+                    <span className="clx-nav-lang-region">{opt.region}</span>
+                  </button>
+                ))
+              )}
             </div>
           </div>
         </div>

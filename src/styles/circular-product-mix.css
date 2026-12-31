@@ -1,0 +1,108 @@
+/* Circular Std + Product Sans ('T', 't') Mixed Font Family */
+
+/* --- Weight 400 (Book / Regular) --- */
+@font-face {
+  font-family: 'CircularProductMix';
+  src: url('/fonts/CircularStd-Book.woff2') format('woff2'),
+       url('/fonts/CircularStd-Book.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'CircularProductMix';
+  src: url('/fonts/ProductSans-Regular.woff2') format('woff2'),
+       url('/fonts/ProductSans-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  unicode-range: U+0054, U+0074; /* T, t */
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'CircularProductMix';
+  src: url('/fonts/CircularStd-BookItalic.woff2') format('woff2'),
+       url('/fonts/CircularStd-BookItalic.woff') format('woff');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'CircularProductMix';
+  src: url('/fonts/ProductSans-Italic.woff2') format('woff2'),
+       url('/fonts/ProductSans-Italic.woff') format('woff');
+  font-weight: 400;
+  font-style: italic;
+  unicode-range: U+0054, U+0074; /* T, t */
+  font-display: swap;
+}
+
+/* --- Weight 500 (Medium) --- */
+@font-face {
+  font-family: 'CircularProductMix';
+  src: url('/fonts/CircularStd-Medium.woff2') format('woff2'),
+       url('/fonts/CircularStd-Medium.woff') format('woff');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'CircularProductMix';
+  src: url('/fonts/ProductSans-Medium.woff2') format('woff2'),
+       url('/fonts/ProductSans-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  unicode-range: U+0054, U+0074; /* T, t */
+  font-display: swap;
+}
+
+/* --- Weight 700 (Bold) --- */
+@font-face {
+  font-family: 'CircularProductMix';
+  src: url('/fonts/CircularStd-Bold.woff2') format('woff2'),
+       url('/fonts/CircularStd-Bold.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'CircularProductMix';
+  src: url('/fonts/ProductSans-Bold.woff2') format('woff2'),
+       url('/fonts/ProductSans-Bold.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  unicode-range: U+0054, U+0074; /* T, t */
+  font-display: swap;
+}
+
+/* --- Weight 900 (Black) --- */
+@font-face {
+  font-family: 'CircularProductMix';
+  src: url('/fonts/CircularStd-Black.woff2') format('woff2'),
+       url('/fonts/CircularStd-Black.woff') format('woff');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'CircularProductMix';
+  src: url('/fonts/ProductSans-Black.woff2') format('woff2'),
+       url('/fonts/ProductSans-Black.woff') format('woff');
+  font-weight: 900;
+  font-style: normal;
+  unicode-range: U+0054, U+0074; /* T, t */
+  font-display: swap;
+}
+
+:root {
+  --font-circular-mix: 'CircularProductMix', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body {
+  font-family: var(--font-circular-mix);
+}

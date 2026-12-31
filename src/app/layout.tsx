@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { LanguageProvider } from '@/components/navbar/language-provider';
 import { isLocaleCode, type LocaleCode } from '@/lib/i18n';
+'@/styles/circular-product-mix.css'
 
 export const metadata: Metadata = {
   title: 'Croloft',

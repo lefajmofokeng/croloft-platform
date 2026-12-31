@@ -309,6 +309,8 @@ export function SiteNavbar() {
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
+  const isDesktopSearchOpen = activeMenu === 'search';
+
   const computeGridOffset = useCallback(() => {
     if (!wrapperRef.current || !firstNavLinkRef.current) return;
     const wrapperRect = wrapperRef.current.getBoundingClientRect();
@@ -331,18 +333,30 @@ export function SiteNavbar() {
   );
 
   const scheduleDesktopClose = useCallback(() => {
+    if (isDesktopSearchOpen) return;
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     closeTimerRef.current = setTimeout(() => {
       if (document.activeElement === searchInputRef.current) return;
       setActiveMenu(null);
     }, 150);
-  }, []);
+  }, [isDesktopSearchOpen]);
 
   const cancelDesktopClose = useCallback(() => {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
   }, []);
 
+  const closeDesktopSearch = useCallback(() => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    abortRef.current?.abort();
+    setActiveMenu(null);
+    setSearchQuery('');
+    setSearchResults([]);
+    setSearchLoading(false);
+  }, []);
+
   const closeAllOverlays = useCallback(() => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    abortRef.current?.abort();
     setActiveMenu(null);
     setProfileOpen(false);
     setDotsOpen(false);
@@ -423,6 +437,23 @@ export function SiteNavbar() {
       return;
     }
 
+    const lower = q.toLowerCase();
+    const localMatches: SearchResultItem[] = [];
+    for (const ql of QUICK_LINKS) {
+      if (ql.label.toLowerCase().includes(lower)) {
+        localMatches.push({
+          id: `ql-${ql.href}`,
+          type: 'Page',
+          title: ql.label,
+          excerpt: 'Quick navigation shortcut.',
+          category: 'Navigation',
+          href: ql.href,
+          imageUrl: null,
+          showImage: false,
+        });
+      }
+    }
+
     const timer = setTimeout(async () => {
       abortRef.current?.abort();
       const controller = new AbortController();
@@ -434,17 +465,26 @@ export function SiteNavbar() {
           `/api/search?q=${encodeURIComponent(q)}&limit=10`,
           { signal: controller.signal, cache: 'no-store' }
         );
-        if (!res.ok) return;
+        if (!res.ok) {
+          setSearchResults(localMatches.slice(0, 10));
+          return;
+        }
         const data = (await res.json()) as { items?: SearchResultItem[] };
-        setSearchResults(Array.isArray(data.items) ? data.items : []);
+        const apiItems = Array.isArray(data.items) ? data.items : [];
+        const seen = new Set(apiItems.map((i) => i.href));
+        const merged = [
+          ...apiItems,
+          ...localMatches.filter((m) => !seen.has(m.href)),
+        ];
+        setSearchResults(merged.slice(0, 10));
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
-          setSearchResults([]);
+          setSearchResults(localMatches.slice(0, 10));
         }
       } finally {
         setSearchLoading(false);
       }
-    }, 180);
+    }, 120);
 
     return () => clearTimeout(timer);
   }, [searchQuery]);
@@ -521,6 +561,63 @@ export function SiteNavbar() {
     </div>
   );
 
+  const renderSearchSummaryRail = (query: string, results: SearchResultItem[]) => {
+    const typeCounts = new Map<string, number>();
+    const categoryCounts = new Map<string, number>();
+
+    for (const item of results) {
+      typeCounts.set(item.type, (typeCounts.get(item.type) ?? 0) + 1);
+      if (item.category) {
+        categoryCounts.set(item.category, (categoryCounts.get(item.category) ?? 0) + 1);
+      }
+    }
+
+    const breakdown = Array.from(typeCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([type, count]) => `${count} ${type}`);
+
+    const topCategories = Array.from(categoryCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([cat]) => cat);
+
+    return (
+      <aside className="clx-nav-summary-rail" aria-label="Result summary">
+        <h4 className="clx-nav-summary-title">Result summary</h4>
+        {results.length > 0 ? (
+          <>
+            <p className="clx-nav-summary-copy">
+              Found {results.length} matching {results.length === 1 ? 'record' : 'records'} for &ldquo;{query}&rdquo;
+              {breakdown.length > 0 ? ` across ${breakdown.join(', ')}.` : '.'}
+            </p>
+            {topCategories.length > 0 && (
+              <div className="clx-nav-summary-facets">
+                {topCategories.map((cat) => (
+                  <span key={cat} className="clx-nav-summary-chip">
+                    {cat}
+                  </span>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="clx-nav-summary-copy">
+            No live records matched &ldquo;{query}&rdquo;. Try a broader service, article, or changelog term.
+          </p>
+        )}
+        <ul className="clx-nav-summary-links">
+          {QUICK_LINKS.slice(0, 3).map((ql) => (
+            <li key={ql.href}>
+              <Link href={ql.href} onClick={closeAllOverlays}>
+                {ql.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </aside>
+    );
+  };
+
   const renderSearchContent = (isMobile: boolean) => {
     const trimmed = searchQuery.trim();
     if (trimmed.length < 2) {
@@ -544,54 +641,65 @@ export function SiteNavbar() {
       return <p className="clx-nav-search-empty">Searching...</p>;
     }
 
-    if (searchResults.length === 0) {
-      return (
+    const listBlock =
+      searchResults.length === 0 ? (
         <p className="clx-nav-search-empty">
           {t('search-no-records', 'No records found')}
         </p>
+      ) : (
+        <>
+          <p className="clx-nav-search-heading">
+            Results for &ldquo;{trimmed}&rdquo;
+          </p>
+          <div className="clx-nav-search-results">
+            {searchResults.map((item) => (
+              <Link
+                key={item.id}
+                href={item.href}
+                className="clx-nav-result-row"
+                onClick={closeAllOverlays}
+              >
+                {item.showImage && item.imageUrl && (
+                  <img
+                    src={item.imageUrl}
+                    alt={item.title}
+                    className="clx-nav-result-thumb"
+                  />
+                )}
+                <div className="clx-nav-result-body">
+                  <div className="clx-nav-result-meta">
+                    <span className="clx-nav-result-type">{item.type}</span>
+                    <span className="clx-nav-result-cat">{item.category}</span>
+                  </div>
+                  <div className="clx-nav-result-title">{item.title}</div>
+                  {item.excerpt && (
+                    <p className="clx-nav-result-excerpt">{item.excerpt}</p>
+                  )}
+                </div>
+              </Link>
+            ))}
+          </div>
+          {!isMobile && (
+            <Link
+              href={`/search?q=${encodeURIComponent(trimmed)}`}
+              className="clx-nav-show-all"
+              onClick={closeAllOverlays}
+            >
+              {t('search-show-all', 'Show all results')} →
+            </Link>
+          )}
+        </>
       );
+
+    if (isMobile) {
+      return listBlock;
     }
 
     return (
-      <>
-        <div className="clx-nav-search-results">
-          {searchResults.map((item) => (
-            <Link
-              key={item.id}
-              href={item.href}
-              className="clx-nav-result-row"
-              onClick={closeAllOverlays}
-            >
-              {item.showImage && item.imageUrl && (
-                <img
-                  src={item.imageUrl}
-                  alt={item.title}
-                  className="clx-nav-result-thumb"
-                />
-              )}
-              <div className="clx-nav-result-body">
-                <div className="clx-nav-result-meta">
-                  <span className="clx-nav-result-type">{item.type}</span>
-                  <span className="clx-nav-result-cat">{item.category}</span>
-                </div>
-                <div className="clx-nav-result-title">{item.title}</div>
-                {item.excerpt && (
-                  <p className="clx-nav-result-excerpt">{item.excerpt}</p>
-                )}
-              </div>
-            </Link>
-          ))}
-        </div>
-        {!isMobile && (
-          <Link
-            href={`/search?q=${encodeURIComponent(trimmed)}`}
-            className="clx-nav-show-all"
-            onClick={closeAllOverlays}
-          >
-            {t('search-show-all', 'Show all results')} →
-          </Link>
-        )}
-      </>
+      <div className="clx-nav-search-layout">
+        <div>{listBlock}</div>
+        {renderSearchSummaryRail(trimmed, searchResults)}
+      </div>
     );
   };
 
@@ -653,8 +761,10 @@ export function SiteNavbar() {
     <div
       ref={wrapperRef}
       className={`clx-nav-wrapper ${activeMenu ? 'mega-menu-open' : ''} ${
-        mobileMenuOpen ? 'mobile-menu-open' : ''
-      } ${isSubpanelHeaderOpen ? 'subpanel-header-open' : ''}`}
+        isDesktopSearchOpen ? 'search-open' : ''
+      } ${mobileMenuOpen ? 'mobile-menu-open' : ''} ${
+        isSubpanelHeaderOpen ? 'subpanel-header-open' : ''
+      }`}
       onMouseLeave={scheduleDesktopClose}
     >
       <header className="clx-nav-header">
@@ -693,6 +803,16 @@ export function SiteNavbar() {
             <span className="clx-nav-mobile-active-title">{subpanelTitle}</span>
           </div>
 
+          {/* Desktop Search Close Button (shown only when search is open) */}
+          <button
+            type="button"
+            className="clx-nav-desktop-search-close"
+            aria-label="Close search"
+            onClick={closeDesktopSearch}
+          >
+            <CloseIcon size={18} />
+          </button>
+
           {/* Desktop Navigation & Actions */}
           <nav className="clx-nav-main" aria-label="Main navigation">
             <ul className="clx-nav-list">
@@ -727,7 +847,7 @@ export function SiteNavbar() {
                 onClick={(e) => {
                   e.stopPropagation();
                   if (activeMenu === 'search') {
-                    setActiveMenu(null);
+                    closeDesktopSearch();
                   } else {
                     openDesktopMenu('search');
                   }
@@ -876,6 +996,7 @@ export function SiteNavbar() {
               type="button"
               className="clx-nav-mobile-toggle"
               aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
               onClick={() => {
                 setMobileDotsOpen(false);
                 setMobileSearchOpen(false);
@@ -884,6 +1005,8 @@ export function SiteNavbar() {
                   setMobileSubpanelId(null);
                   setProfileOpen(false);
                 } else {
+                  setProfileOpen(false);
+                  setMobileSubpanelId(null);
                   setMobileMenuOpen(true);
                 }
               }}
@@ -899,14 +1022,19 @@ export function SiteNavbar() {
       {/* Desktop Megamenu / Search Panel */}
       {activeMenu && (
         <div
-          className="clx-nav-desktop-megamenu"
+          className={`clx-nav-desktop-megamenu ${
+            activeMenu === 'search' ? 'search-panel' : ''
+          }`}
           onMouseEnter={cancelDesktopClose}
           onMouseLeave={scheduleDesktopClose}
         >
           {activeMenu === 'search' ? (
             <div
               className="clx-nav-mega-grid clx-nav-mega-cols-1"
-              style={{ marginLeft: gridOffset }}
+              style={{
+                marginLeft: gridOffset,
+                gridTemplateColumns: 'minmax(0, 1fr)',
+              }}
             >
               <div className="clx-nav-search-card">
                 <div className="clx-nav-search-input-wrap">
@@ -916,7 +1044,6 @@ export function SiteNavbar() {
                     className="clx-nav-search-input"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    onBlur={scheduleDesktopClose}
                     placeholder={t(
                       'search-placeholder',
                       'Search parameters...'
@@ -942,128 +1069,144 @@ export function SiteNavbar() {
       )}
 
       {/* Mobile Drawer & Slide-In Subpanels */}
-      {mobileMenuOpen && (
-        <nav
-          className={`clx-nav-mobile-drawer ${
-            mobileSubpanelId ? 'subpanel-open' : ''
-          }`}
-          aria-label="Mobile navigation"
-        >
-          <ul className="clx-nav-mobile-list">
-            {NAV_MENUS.map((menu) => (
-              <li key={menu.id}>
-                <button
-                  type="button"
-                  className="clx-nav-mobile-item-btn"
-                  onClick={() => setMobileSubpanelId(menu.id)}
-                >
-                  <span>{t(menu.i18nKey, menu.fallback)}</span>
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
-              </li>
-            ))}
-            <li>
+      <nav
+        className={`clx-nav-mobile-drawer ${mobileMenuOpen ? 'open' : ''} ${
+          mobileSubpanelId ? 'subpanel-open' : ''
+        }`}
+        aria-label="Mobile navigation"
+        aria-hidden={!mobileMenuOpen}
+      >
+        <ul className="clx-nav-mobile-list">
+          {NAV_MENUS.map((menu) => (
+            <li key={menu.id}>
               <button
                 type="button"
                 className="clx-nav-mobile-item-btn"
-                onClick={() => {
-                  setMobileLangQuery('');
-                  setMobileSubpanelId('language');
-                }}
+                onClick={() => setMobileSubpanelId(menu.id)}
               >
-                <span className="clx-nav-mobile-lang-label">
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="2" y1="12" x2="22" y2="12" />
-                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                  </svg>
-                  <span>
-                    Language: <strong>{currentLocaleObj.label}</strong>
-                  </span>
-                </span>
+                <span>{t(menu.i18nKey, menu.fallback)}</span>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="9 6 15 12 9 18" />
+                </svg>
               </button>
             </li>
-          </ul>
-
-          <div className="clx-nav-mobile-actions">
+          ))}
+          <li>
             <button
               type="button"
-              className="clx-nav-btn-secondary clx-nav-mobile-full-btn"
-              onClick={() => setProfileOpen((prev) => !prev)}
+              className="clx-nav-mobile-item-btn"
+              onClick={() => {
+                setMobileLangQuery('');
+                setMobileSubpanelId('language');
+              }}
             >
-              {t('btn-login', 'Sign In')}
+              <span className="clx-nav-mobile-lang-label">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="2" y1="12" x2="22" y2="12" />
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
+                <span>
+                  Language: <strong>{currentLocaleObj.label}</strong>
+                </span>
+              </span>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="9 6 15 12 9 18" />
+              </svg>
             </button>
-            <Link
-              href="/calculator"
-              className="clx-nav-btn-primary clx-nav-mobile-full-btn"
-              onClick={closeAllOverlays}
-            >
-              {t('btn-contact', 'Get Pricing')}
-            </Link>
-            {renderProfileDropdown(true)}
-          </div>
+          </li>
+        </ul>
 
-          {mobileSubpanelId && (
-            <div className="clx-nav-mobile-subpanel">
-              {mobileSubpanelId === 'language' ? (
-                <div className="clx-nav-mobile-lang-panel">
-                  <div className="clx-nav-lang-search-box">
-                    <SearchIcon size={18} />
-                    <input
-                      type="text"
-                      value={mobileLangQuery}
-                      onChange={(e) => setMobileLangQuery(e.target.value)}
-                      placeholder="Search"
-                    />
-                  </div>
-                  <div className="clx-nav-lang-list">
-                    {filterLocales(mobileLangQuery).map((opt) => (
-                      <button
-                        key={opt.code}
-                        type="button"
-                        className={`clx-nav-lang-row ${
-                          opt.code === locale ? 'active' : ''
-                        }`}
-                        onClick={() => {
-                          setLocale(opt.code);
-                          closeAllOverlays();
-                        }}
-                      >
-                        <span className="clx-nav-lang-title">{opt.label}</span>
-                        <span className="clx-nav-lang-region">{opt.region}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                currentMobileMenu && (
-                  <div className="clx-nav-mobile-subpanel-groups">
-                    {currentMobileMenu.groups.map((group) =>
-                      renderGroupCard(group, true)
-                    )}
-                  </div>
-                )
-              )}
+        <div className="clx-nav-mobile-actions">
+          <button
+            type="button"
+            className="clx-nav-btn-secondary clx-nav-mobile-full-btn"
+            onClick={() => setProfileOpen((prev) => !prev)}
+          >
+            {t('btn-login', 'Sign In')}
+          </button>
+          <Link
+            href="/calculator"
+            className="clx-nav-btn-primary clx-nav-mobile-full-btn"
+            onClick={closeAllOverlays}
+          >
+            {t('btn-contact', 'Get Pricing')}
+          </Link>
+          {renderProfileDropdown(true)}
+        </div>
+
+        <div
+          className={`clx-nav-mobile-subpanel ${
+            mobileSubpanelId ? 'open' : ''
+          }`}
+          aria-hidden={!mobileSubpanelId}
+        >
+          {mobileSubpanelId === 'language' ? (
+            <div className="clx-nav-mobile-lang-panel">
+              <div className="clx-nav-lang-search-box">
+                <SearchIcon size={18} />
+                <input
+                  type="text"
+                  value={mobileLangQuery}
+                  onChange={(e) => setMobileLangQuery(e.target.value)}
+                  placeholder="Search"
+                />
+              </div>
+              <div className="clx-nav-lang-list">
+                {filterLocales(mobileLangQuery).map((opt) => (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    className={`clx-nav-lang-row ${
+                      opt.code === locale ? 'active' : ''
+                    }`}
+                    onClick={() => {
+                      setLocale(opt.code);
+                      closeAllOverlays();
+                    }}
+                  >
+                    <span className="clx-nav-lang-title">{opt.label}</span>
+                    <span className="clx-nav-lang-region">{opt.region}</span>
+                  </button>
+                ))}
+              </div>
             </div>
+          ) : (
+            currentMobileMenu && (
+              <div className="clx-nav-mobile-subpanel-groups">
+                {currentMobileMenu.groups.map((group) =>
+                  renderGroupCard(group, true)
+                )}
+              </div>
+            )
           )}
-        </nav>
-      )}
+        </div>
+      </nav>
 
       {/* Mobile Fullscreen Search Overlay */}
       {mobileSearchOpen && (

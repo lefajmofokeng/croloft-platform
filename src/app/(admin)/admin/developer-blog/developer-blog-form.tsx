@@ -11,6 +11,9 @@ interface Props {
   submitLabel: string;
 }
 
+const ACCEPTED_IMAGE_TYPES =
+  'image/jpeg,image/png,image/webp,image/gif,image/avif';
+
 export function DeveloperBlogForm({ initial, action, submitLabel }: Props) {
   return (
     <form action={action} className="clx-pn-form">
@@ -110,12 +113,14 @@ export function DeveloperBlogForm({ initial, action, submitLabel }: Props) {
 
       <div className="clx-pn-row">
         <div className="clx-pn-field">
-          <label htmlFor="db-cover-file">Upload Cover Image (PNG, JPG, WebP — max 5 MB)</label>
+          <label htmlFor="db-cover-file">
+            Upload Cover Image (JPEG, PNG, WebP, GIF, AVIF — max 5 MB)
+          </label>
           <input
             id="db-cover-file"
             name="cover_image_file"
             type="file"
-            accept="image/*"
+            accept={ACCEPTED_IMAGE_TYPES}
             className="clx-pn-input"
           />
         </div>
@@ -125,6 +130,7 @@ export function DeveloperBlogForm({ initial, action, submitLabel }: Props) {
           <input
             id="db-cover"
             name="cover_image_url"
+            type="url"
             defaultValue={initial?.cover_image_url ?? ''}
             className="clx-pn-input"
             placeholder="https://..."
@@ -138,12 +144,16 @@ export function DeveloperBlogForm({ initial, action, submitLabel }: Props) {
           <img
             src={initial.cover_image_url}
             alt={initial.title}
-            style={{ maxWidth: 260, borderRadius: 6, border: '1px solid #dde3ec' }}
+            style={{
+              maxWidth: 260,
+              borderRadius: 6,
+              border: '1px solid #dde3ec',
+            }}
           />
         </div>
       )}
 
-      <div className="clx-pn-actions">
+      <div className="clx-pn-actions" style={{ marginBottom: 16 }}>
         <label className="clx-pn-checkbox">
           <input
             type="checkbox"
@@ -167,7 +177,10 @@ export function DeveloperBlogForm({ initial, action, submitLabel }: Props) {
         <button type="submit" className="clx-pn-btn">
           {submitLabel}
         </button>
-        <Link href="/admin/developer-blog" className="clx-pn-btn clx-pn-btn-secondary">
+        <Link
+          href="/admin/developer-blog"
+          className="clx-pn-btn clx-pn-btn-secondary"
+        >
           Cancel
         </Link>
       </div>

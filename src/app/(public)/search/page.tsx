@@ -9,6 +9,10 @@ interface Props {
 
 const FILTER_TYPES = [
   'all',
+  'Learn',
+  'Product News',
+  'Company News',
+  'Research Paper',
   'Developer Blog',
   'Changelog',
   'Case Study',
@@ -28,14 +32,14 @@ export default async function SearchPage({ searchParams }: Props) {
         maxWidth: 960,
         margin: '0 auto',
         padding: '96px 20px 64px',
-        fontFamily: "'Circular Std', 'Inter', system-ui, sans-serif",
+        fontFamily: 'var(--font-circular-mix, "CircularProductMix", system-ui, sans-serif)',
       }}
     >
       <h1 style={{ fontSize: 32, margin: '0 0 8px' }}>Search</h1>
       <p style={{ color: '#64748b', margin: '0 0 24px' }}>
         {q.trim()
           ? `${totalCount} result${totalCount === 1 ? '' : 's'} for "${q.trim()}"`
-          : 'Search across Developer Blog, Changelog, Case Studies, and pages.'}
+          : 'Search across Learn, Product News, Company News, Research Papers, and pages.'}
       </p>
 
       <form
@@ -110,19 +114,18 @@ export default async function SearchPage({ searchParams }: Props) {
                 background: '#fff',
               }}
             >
-              {item.showImage && item.imageUrl && (
-  <img
-    src={item.imageUrl}
-    alt={item.title}
-    style={{
-      width: 88,
-      height: 66,
-      borderRadius: 6,
-      objectFit: 'cover',
-      flexShrink: 0,
-    }}
-  />
-)}
+              {item.showImage && item.imageUrl ? (
+                <img
+                  src={item.imageUrl}
+                  alt={item.title}
+                  style={{
+                    width: 88,
+                    height: 66,
+                    borderRadius: 6,
+                    objectFit: 'cover',
+                    flexShrink: 0,
+                  }}
+                />
               ) : (
                 <div
                   style={{
@@ -134,7 +137,7 @@ export default async function SearchPage({ searchParams }: Props) {
                   }}
                   aria-hidden="true"
                 />
-              ){'}'}
+              )}
               <div>
                 <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
                   <span
@@ -149,9 +152,11 @@ export default async function SearchPage({ searchParams }: Props) {
                   >
                     {item.type}
                   </span>
-                  <span style={{ fontSize: 12, color: '#64748b' }}>
-                    {item.category}
-                  </span>
+                  {item.category && (
+                    <span style={{ fontSize: 12, color: '#64748b' }}>
+                      {item.category}
+                    </span>
+                  )}
                 </div>
                 <h2 style={{ fontSize: 17, margin: '0 0 4px', color: '#0f172a' }}>
                   {item.title}

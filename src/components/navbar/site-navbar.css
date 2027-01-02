@@ -23,7 +23,7 @@
   z-index: 1000;
   background-color: var(--clx-bg);
   color: var(--clx-text);
-  font-family: 'Circular Std', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-circular-mix, 'CircularProductMix', -apple-system, BlinkMacSystemFont, sans-serif);
   line-height: normal;
 }
 
@@ -34,7 +34,7 @@
   align-items: center;
   background-color: var(--clx-bg);
   position: relative;
-  z-index: 1020;
+  z-index: 1025;
 }
 
 .clx-nav-container {
@@ -443,7 +443,7 @@
 
 /* Desktop search megamenu: 450px max height, outer edge scrollbar */
 .clx-nav-desktop-megamenu.search-panel {
-  max-height: 450px;
+  max-height: 600px;
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
@@ -451,7 +451,7 @@
 }
 
 .clx-nav-desktop-megamenu.search-panel::-webkit-scrollbar {
-  width: 8px;
+  width: 15px;
 }
 
 .clx-nav-desktop-megamenu.search-panel::-webkit-scrollbar-track {
@@ -469,7 +469,7 @@
 
 .clx-nav-mega-grid {
   display: grid;
-  gap: 40px;
+  gap: 70px;
   justify-content: start;
   align-items: start;
 }
@@ -562,7 +562,7 @@
 }
 
 .clx-nav-search-input-wrap {
-  max-width: 620px;
+  max-width: 600px;
   margin-bottom: 24px;
 }
 
@@ -576,10 +576,6 @@
   font-family: inherit;
   font-size: 16px;
   outline: none;
-}
-
-.clx-nav-search-input:focus {
-  border-bottom-color: #2785ff;
 }
 
 .clx-nav-search-layout {
@@ -674,7 +670,6 @@
 }
 
 .clx-nav-summary-rail {
-  border-left: 1px solid rgba(255, 255, 255, 0.09);
   padding-left: 24px;
 }
 

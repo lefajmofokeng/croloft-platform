@@ -1,23 +1,20 @@
-// src/app/api/search/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { runGlobalSearch } from '@/lib/global-search';
 
-export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const q = searchParams.get('q') ?? '';
-  const type = searchParams.get('type') ?? 'all';
-  const rawLimit = Number.parseInt(searchParams.get('limit') ?? '10', 10);
-  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 30) : 10;
+function parseLimit(raw: string | null): number {
+  const parsed = Number.parseInt(raw ?? '10', 10);
+  if (Number.isNaN(parsed) || parsed < 1) return 10;
+  return Math.min(parsed, 50);
+}
 
-  if (q.trim().length < 2) {
-    return NextResponse.json(
-      { items: [], totalCount: 0 },
-      { headers: { 'Cache-Control': 'no-store' } }
-    );
+export async function GET(req: NextRequest) {
+  const q = (req.nextUrl.searchParams.get('q') ?? '').trim();
+  const limit = parseLimit(req.nextUrl.searchParams.get('limit'));
+
+  if (q.length < 2) {
+    return NextResponse.json({ items: [] });
   }
 
-  const result = await runGlobalSearch(q, { limit, type });
-  return NextResponse.json(result, {
-    headers: { 'Cache-Control': 'no-store' },
-  });
+  const { items } = await runGlobalSearch(q, { limit });
+  return NextResponse.json({ items });
 }

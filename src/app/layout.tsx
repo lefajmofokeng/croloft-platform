@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
+import './globals.css';
+import '@/styles/circular-product-mix.css';
 import { LanguageProvider } from '@/components/navbar/language-provider';
 import { isLocaleCode, type LocaleCode } from '@/lib/i18n';
-'@/styles/circular-product-mix.css'
 
 export const metadata: Metadata = {
   title: 'Croloft',
@@ -25,14 +26,7 @@ export default async function RootLayout({
       dir={initialLocale === 'ar' ? 'rtl' : 'ltr'}
       suppressHydrationWarning
     >
-      <body
-        style={{
-          margin: 0,
-          backgroundColor: '#ffffff',
-          color: '#0f172a',
-          fontFamily: "'Circular Std', 'Inter', system-ui, -apple-system, sans-serif",
-        }}
-      >
+      <body className="m-0">
         <LanguageProvider initialLocale={initialLocale}>
           {children}
         </LanguageProvider>
